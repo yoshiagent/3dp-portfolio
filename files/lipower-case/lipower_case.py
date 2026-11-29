@@ -7,9 +7,11 @@ Two printed parts, both 9 x 4 Technic units in plan (71.4 x 31.4):
   base   2 units (15.8): under the back side, for the closed-box version. The 8 power-rail pins (JP1, JP2, 2 x 2
          each) stand 10 mm out of the back and plug into holes in two bosses, which hold the board; the bosses
          bear on the pins' plastic spacers. Cover + base = 3 units (23.6), joined by 2L pins in the vertical holes.
-Open to the outside (user's request 2026-11-29): micro USB and the battery connector (both on the board's top
-edge), the two slide switches' levers (slots in the cover), J2 (motor output header, a socket-sized opening), the
-three LEDs (5V, CHRG, STBY: windows). J4 and the JP2 / JP1 front pins only pass through small holes.
+Open to the outside (user's request 2026-11-29): micro USB (through the top-edge wall), the battery connector BT1
+(vertical, the plug goes in from the front: an opening in the cover top), the two slide switches' levers (slots in
+the cover), J2 (motor output header, a socket-sized opening), the three LEDs (5V, CHRG, STBY: windows). J4's pins
+pass through small holes; J3 (4-pin jumper header, not used) gets an opening through the cover so it never bears on
+it. The JP2 / JP1 power-rail pins stand only out of the back (their holes are in the base, none in the cover).
 
 Print files: src/print_plate.py writes watertight meshes (3MF/lipower_case_plate.3mf, 3MF/lipower_cover_print.3mf).
 Coordinates: x along the board (board centre x = 0), y across it (+y = the board's top edge, USB side),
@@ -53,7 +55,11 @@ TOP_T = COVER_H - FRONT_ROOM            # 1.5: cover top plate
 
 # openings, board coordinates (from the layout drawing / photos)
 USB = dict(xb=10.8, w=12.0, z0=-3.5, z1=5.5)          # micro USB J1 at the top edge; plug overmold room
-BAT = dict(xb=44.0, w=8.5, z0=-1.0, z1=5.5)           # battery connector BT1 (2-pin, side entry)
+BAT = (40.75, 48.25, -0.5, 5.2, 7.0)                   # battery connector BT1: vertical 2-pin (plug from the front),
+                                                       # xb0, xb1, yb0, yb1 (overhangs the top edge ~0.5), height
+BAT_CLEAR = 0.4                                        # its opening in the cover top, each side
+J3 = (48.0, 53.5, 0.0, 10.4, 8.5)                      # 4-pin jumper header (not used): envelope incl. the jumper,
+                                                       # which may stand up or stick ~1.5 past the board's right end
 LEDS = [(3.4, 2.2), (17.8, 2.1), (23.2, 2.1)]          # 5V, CHRG, STBY
 LED_D = 3.0
 SWITCHES = [(6.0, 16.0), (35.3, 45.1)]                 # S2, S1: lever travel along x (board x range), 1 mm in from the body ends
@@ -115,9 +121,9 @@ def cavity(z0, z1) -> bd.Part:
 
 
 def edge_openings(z_lo, z_hi) -> list[bd.Part]:
-    """USB and battery openings through the +y wall, clipped to this part's height."""
+    """USB opening through the +y wall, clipped to this part's height."""
     out = []
-    for o in (USB, BAT):
+    for o in (USB,):
         x, _ = board_xy(o["xb"], 0)
         z0, z1 = max(o["z0"], z_lo - 0.1), min(o["z1"], z_hi + 0.1)
         if z1 > z0:
@@ -141,9 +147,11 @@ def cover() -> bd.Part:
     for dx in (-1.27, 1.27):
         x, y = board_xy(J4[0] + dx, J4[1])
         tools.append(cyl(PIN_HOLE / 2, zt0, zt1, x, y))
-    for xb in RAIL_COLS:
-        for yb in RAIL_ROWS:
-            tools.append(cyl(PIN_HOLE / 2, zt0, zt1, *board_xy(xb, yb)))
+    # BT1 (battery plug goes in from the front) and J3 (kept clear): open through the cover, room cut into the walls
+    (xa, ya), (xc, yc) = board_xy(BAT[0] - BAT_CLEAR, BAT[2] - BAT_CLEAR), board_xy(BAT[1] + BAT_CLEAR, BAT[3] + BAT_CLEAR)
+    tools.append(box(xa, xc, yc, ya, -0.1, zt1))
+    (xa, ya), (xc, yc) = board_xy(J3[0] - 0.3, J3[2]), board_xy(J3[1] + 0.3, J3[3] + 0.3)
+    tools.append(box(xa, xc, yc, ya, -0.1, zt1))
     part = body - bd.Compound(tools)
     part.label = "lipower_cover"
     return part
@@ -200,8 +208,10 @@ def board_standin() -> bd.Compound:
         add(box(xm - 1.9, xm + 1.9, (ya + yc) / 2 - 1.2, (ya + yc) / 2 + 1.2, 6.0, 11.7), f"{name} lever", "#202020")
     xu, _ = board_xy(10.8, 0)
     add(box(xu - 3.8, xu + 3.8, BOARD_TOP_Y - 4.6, BOARD_TOP_Y + 1.4, 0.0, 2.6), "micro USB", "silver")
-    xbt, _ = board_xy(44.0, 0)
-    add(box(xbt - 3.0, xbt + 3.0, BOARD_TOP_Y - 5.0, BOARD_TOP_Y + 0.4, 0.0, 4.8), "battery connector", "white")
+    (xa, ya), (xc, yc) = board_xy(BAT[0], BAT[2]), board_xy(BAT[1], BAT[3])
+    add(box(xa, xc, yc, ya, 0.0, BAT[4]), "battery connector", "white")
+    (xa, ya), (xc, yc) = board_xy(J3[0], J3[2]), board_xy(J3[1], J3[3])
+    add(box(xa, xc, yc, ya, 0.0, J3[4]), "J3 header + jumper (envelope)", "#d4a017")
     for (xb, yb), name in ((J2, "J2"), (J4, "J4")):
         x, y = board_xy(xb, yb)
         add(box(x - 2.54, x + 2.54, y - 1.27, y + 1.27, 0.0, 2.5), f"{name} header", "#202020")
@@ -214,7 +224,7 @@ def board_standin() -> bd.Compound:
         for xb in cols:
             for yb in RAIL_ROWS:
                 x, y = board_xy(xb, yb)
-                add(box(x - 0.32, x + 0.32, y - 0.32, y + 0.32, -PCB_T - BACK_ROOM, 7.6), f"{name} pin", "gold")
+                add(box(x - 0.32, x + 0.32, y - 0.32, y + 0.32, -PCB_T - BACK_ROOM, 1.5), f"{name} pin", "gold")
     for (xb, yb), c in zip(LEDS, ("lime", "red", "deepskyblue")):
         x, y = board_xy(xb, yb)
         add(box(x - 1.0, x + 1.0, y - 0.6, y + 0.6, 0.0, 0.8), "LED", c)

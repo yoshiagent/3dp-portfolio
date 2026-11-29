@@ -36,12 +36,20 @@ for c in mod.children:
 for x, y in [(s * 32.0, yy) for s in (1, -1) for yy in L.END_ROWS] + [(x, -12.0) for x in L.SIDE_COLS]:
     if not all(not ins(cov, (x, y, z)) for z in (0.5, 3.9, 7.3)) or not all(not ins(base, (x, y, z)) for z in (-15.3, -7.9, -0.5)):
         ok = False; print("  vertical hole blocked", x, y)
-# 5. openings: USB / battery tunnels open from outside to the connector
-for o, name in ((L.USB, "USB"), (L.BAT, "battery")):
-    x, _ = L.board_xy(o["xb"], 0)
-    for z in (0.5, 2.0, 4.5):
-        if any(ins(cov, (x + dx, L.HALF_Y - t, z)) for dx in (-3, 0, 3) for t in (0.2, 1.0, 1.9)):
-            ok = False; print("  opening blocked", name, z)
+# 5. openings: USB tunnel open from outside to the connector; BT1 and J3 open through the cover top
+x, _ = L.board_xy(L.USB["xb"], 0)
+for z in (0.5, 2.0, 4.5):
+    if any(ins(cov, (x + dx, L.HALF_Y - t, z)) for dx in (-3, 0, 3) for t in (0.2, 1.0, 1.9)):
+        ok = False; print("  USB opening blocked", z)
+for env, name in ((L.BAT, "BT1"), (L.J3, "J3")):
+    xs = [env[0] + f * (env[1] - env[0]) for f in (0.05, 0.5, 0.95)]
+    ys = [env[2] + f * (env[3] - env[2]) for f in (0.05, 0.5, 0.95)]
+    if any(ins(cov, (*L.board_xy(xb, yb), z)) for xb in xs for yb in ys for z in (6.0, 7.0, 7.7)):
+        ok = False; print("  top opening blocked", name)
+# 5b. no small rail-pin holes left in the cover top (pins only on the back)
+for xb in L.RAIL_COLS:
+    for yb in L.RAIL_ROWS:
+        if not ins(cov, (*L.board_xy(xb, yb), 7.0)): ok = False; print("  rail hole still in cover", xb, yb)
 # 6. LEDs visible: windows open over them
 for xb, yb in L.LEDS:
     x, y = L.board_xy(xb, yb)
