@@ -5,7 +5,7 @@ Two printed parts, both 9 x 4 Technic units in plan (71.4 x 31.4):
   cover  1 unit (7.8): over the component (front) side. Alone it is the breadboard version: the board stays on
          the breadboard and the cover sits over it, located by the pins that come through it.
   base   2 units (15.8): under the back side, for the closed-box version. The 8 power-rail pins (JP1, JP2, 2 x 2
-         each) stand 10 mm out of the back and plug into holes in two bosses, which hold the board; the bosses
+         each) stand 10 mm out of the back and plug into two bosses, one 3.2 mm square hole per 4-pin group, 8 deep; the bosses
          bear on the pins' plastic spacers. Cover + base = 3 units (23.6), joined by 2L pins in the vertical holes.
 Open to the outside (user's request 2026-11-29): micro USB (through the top-edge wall), the battery connector BT1
 (vertical, the plug goes in from the front: an opening in the cover top), the two slide switches' levers (slots in
@@ -70,7 +70,9 @@ HEADER_OPEN = (6.0, 3.6)                               # J2 opening: a Dupont so
 PIN_HOLE = 1.4                                         # holes for pins that only pass through
 RAIL_COLS = [1.87, 4.41, 47.59, 50.13]                 # JP2 / JP1 columns: 48.26 (19 x 2.54) outer to outer
 RAIL_ROWS = [13.3, 15.84]
-RAIL_SOCKET = 1.0                                      # pin holes in the base bosses (0.64 square pins)
+RAIL_SOCKET = 3.2                                      # one square hole per 2 x 2 group in the base bosses
+                                                       # (round 1.0 per pin was too tight, 2026-11-29): 3.18 outer
+RAIL_LEADIN = (3.6, 0.5)                               # its lead-in at the top: square side, depth
 
 # Technic holes
 END_ROWS = [-12.0, -4.0, 4.0, 12.0]                    # vertical and end-face holes at x = +-32
@@ -180,11 +182,11 @@ def base() -> bd.Part:
     for x0, x1, y0, y1 in boss_rects():
         body += box(x0, x1, y0, y1, floor_top - 0.5, boss_top)
     tools = technic_holes(zb, 0.0) + edge_openings(zb, 0.0)
-    for xb in RAIL_COLS:
-        for yb in RAIL_ROWS:
-            x, y = board_xy(xb, yb)
-            tools.append(cyl(RAIL_SOCKET / 2, floor_top - 0.2, boss_top + 0.1, x, y))
-            tools.append(cyl(0.8, boss_top - 0.5, boss_top + 0.1, x, y))   # lead-in chamfer room
+    for cols in (RAIL_COLS[:2], RAIL_COLS[2:]):         # 8 mm deep square socket for each 4-pin group
+        x, y = board_xy((cols[0] + cols[1]) / 2, (RAIL_ROWS[0] + RAIL_ROWS[1]) / 2)
+        h, (hl, dl) = RAIL_SOCKET / 2, (RAIL_LEADIN[0] / 2, RAIL_LEADIN[1])
+        tools.append(box(x - h, x + h, y - h, y + h, floor_top - 0.2, boss_top + 0.1))
+        tools.append(box(x - hl, x + hl, y - hl, y + hl, boss_top - dl, boss_top + 0.1))
     part = body - bd.Compound(tools)
     part.label = "lipower_base"
     return part
