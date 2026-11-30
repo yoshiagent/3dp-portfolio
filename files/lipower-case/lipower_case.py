@@ -78,6 +78,7 @@ END_ROWS = [-12.0, -4.0, 4.0, 12.0]                    # vertical and end-face h
 SIDE_COLS = [-24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0]  # vertical holes (y = -12) and -y face holes
 FLOOR_ROWS = [-4.0, 4.0, 12.0]                         # extra holes through the base floor (no counterbore)
 FLOOR_PIN_ROOM = 4.3                                   # clear above the floor for the half of a pin that sticks up
+FLOOR_RELIEF_D = 5.8                                   # that room's width: the half-collar pin's 5.1 snap lips pass
 
 
 def box(x0, x1, y0, y1, z0, z1) -> bd.Part:
@@ -175,7 +176,8 @@ def base() -> bd.Part:
         tools.append(box(min(xa, xc) - m, max(xa, xc) + m, min(ya, yc) - m, max(ya, yc) + m, floor_top, -PCB_T + 0.01))
     for x in SIDE_COLS:                                 # floor holes, plain; room above for the pin's other half
         for y in FLOOR_ROWS:
-            tools.append(cyl(PIN_D / 2, zb - 0.1, floor_top + FLOOR_PIN_ROOM, x, y))
+            tools.append(cyl(PIN_D / 2, zb - 0.1, floor_top + 0.01, x, y))
+            tools.append(cyl(FLOOR_RELIEF_D / 2, floor_top, floor_top + FLOOR_PIN_ROOM, x, y))
     part = body - bd.Compound(tools)
     part.label = "lipower_base"
     return part
