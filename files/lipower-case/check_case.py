@@ -26,12 +26,24 @@ for c in mod.children:
         open_ = all(not ins(cov, (x, y, z)) for z in (6.5, 7.0, 7.6))
         if bb.max.Z > L.FRONT_ROOM and not open_:
             ok = False; print("  BLOCKED in cover:", c.label, round(x, 1), round(y, 1))
-# 3. JP pins into the base sockets, tips clear of the floor
+# 3. board rests on the base ledge (solid just under its edge, nothing above its back), JP pins hang free
+e = L.LEDGE / 2
+xl, xr, yb_, yt = -L.BOARD_L / 2 + e, L.BOARD_L / 2 - e, L.BOARD_TOP_Y - L.BOARD_W + e, L.BOARD_TOP_Y - e
+edge_pts = [(x, yb_) for x in (-15, -5, 5, 15)] + [(x, yt) for x in (-20, 0, 20)] + [(xl, 8.0), (xr, 8.0)]
+for x, y in edge_pts:
+    if not ins(base, (x, y, -L.PCB_T - 0.1)) or ins(base, (x, y, -L.PCB_T + 0.1)):
+        ok = False; print("  ledge missing / board blocked at", x, y)
 for c in mod.children:
-    if c.label.startswith("JP") and "pin" in c.label:
+    if c.label.startswith("JP"):
         bb = c.bounding_box(); x, y = bb.center().X, bb.center().Y
-        if not all(not ins(base, (x, y, z)) for z in (-4.0, -6.0, -9.0, -11.4)):
-            ok = False; print("  socket blocked", round(x, 1), round(y, 1))
+        if any(ins(base, (x, y, z)) for z in (-3.0, -6.0, -9.0, -11.4)):
+            ok = False; print("  rail pin / spacer touches the base", round(x, 1), round(y, 1))
+# 3b. floor Technic holes open through the floor and room for the pin above
+for x in L.SIDE_COLS:
+    for y in L.FLOOR_ROWS:
+        if any(ins(base, (x + dx, y + dy, z)) for dx, dy in ((0, 0), (2.3, 0), (-2.3, 0), (0, 2.3), (0, -2.3))
+               for z in (-15.7, -13.9, -12.1, -8.0)):
+            ok = False; print("  floor hole blocked", x, y)
 # 4. Technic holes line up between cover and base (vertical) and are open
 for x, y in [(s * 32.0, yy) for s in (1, -1) for yy in L.END_ROWS] + [(x, -12.0) for x in L.SIDE_COLS]:
     if not all(not ins(cov, (x, y, z)) for z in (0.5, 3.9, 7.3)) or not all(not ins(base, (x, y, z)) for z in (-15.3, -7.9, -0.5)):

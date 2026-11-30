@@ -4,9 +4,9 @@ https://yoshiagent.github.io/myProducts/PowerModule/LiPowerCharge.html).
 Two printed parts, both 9 x 4 Technic units in plan (71.4 x 31.4):
   cover  1 unit (7.8): over the component (front) side. Alone it is the breadboard version: the board stays on
          the breadboard and the cover sits over it, located by the pins that come through it.
-  base   2 units (15.8): under the back side, for the closed-box version. The 8 power-rail pins (JP1, JP2, 2 x 2
-         each) stand 10 mm out of the back and plug into two bosses, one 3.2 mm square hole per 4-pin group, 8 deep; the bosses
-         bear on the pins' plastic spacers. Cover + base = 3 units (23.6), joined by 2L pins in the vertical holes.
+  base   2 units (15.8): holds the board by its edge in a rectangular pocket (the board's front flush with the
+         base top, the cover clamps it); the 8 power-rail pins (JP1, JP2) hang free in the 10 mm deep room under it.
+         Technic holes also through the floor (plain). Cover + base = 3 units (23.6), joined by 2L pins in the vertical holes.
 Open to the outside (user's request 2026-11-29): micro USB (through the top-edge wall), the battery connector BT1
 (vertical, the plug goes in from the front: an opening in the cover top), the two slide switches' levers (slots in
 the cover), J2 (motor output header, a socket-sized opening), the three LEDs (5V, CHRG, STBY: windows). J4's pins
@@ -70,13 +70,14 @@ HEADER_OPEN = (6.0, 3.6)                               # J2 opening: a Dupont so
 PIN_HOLE = 1.4                                         # holes for pins that only pass through
 RAIL_COLS = [1.87, 4.41, 47.59, 50.13]                 # JP2 / JP1 columns: 48.26 (19 x 2.54) outer to outer
 RAIL_ROWS = [13.3, 15.84]
-RAIL_SOCKET = 3.2                                      # one square hole per 2 x 2 group in the base bosses
-                                                       # (round 1.0 per pin was too tight, 2026-11-29): 3.18 outer
-RAIL_LEADIN = (3.6, 0.5)                               # its lead-in at the top: square side, depth
+LEDGE = 1.0                                            # base pocket: the board rests on a ledge this wide
+SPACER_CLEAR = 0.3                                     # notches round the rail pins' spacers (the pins hang free)
 
 # Technic holes
 END_ROWS = [-12.0, -4.0, 4.0, 12.0]                    # vertical and end-face holes at x = +-32
 SIDE_COLS = [-24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0]  # vertical holes (y = -12) and -y face holes
+FLOOR_ROWS = [-4.0, 4.0, 12.0]                         # extra holes through the base floor (no counterbore)
+FLOOR_PIN_ROOM = 4.3                                   # clear above the floor for the half of a pin that sticks up
 
 
 def box(x0, x1, y0, y1, z0, z1) -> bd.Part:
@@ -122,14 +123,14 @@ def cavity(z0, z1) -> bd.Part:
     return box(-BOARD_L / 2 - CLEAR, BOARD_L / 2 + CLEAR, BOARD_TOP_Y - BOARD_W - CLEAR, BOARD_TOP_Y + CLEAR, z0, z1)
 
 
-def edge_openings(z_lo, z_hi) -> list[bd.Part]:
-    """USB opening through the +y wall, clipped to this part's height."""
+def edge_openings(z_lo, z_hi, y_from=BOARD_TOP_Y - 1.0) -> list[bd.Part]:
+    """USB opening through the +y wall, clipped to this part's height (from y_from outwards)."""
     out = []
     for o in (USB,):
         x, _ = board_xy(o["xb"], 0)
         z0, z1 = max(o["z0"], z_lo - 0.1), min(o["z1"], z_hi + 0.1)
         if z1 > z0:
-            out.append(box(x - o["w"] / 2, x + o["w"] / 2, BOARD_TOP_Y - 1.0, HALF_Y + 1.0, z0, z1))
+            out.append(box(x - o["w"] / 2, x + o["w"] / 2, y_from, HALF_Y + 1.0, z0, z1))
     return out
 
 
@@ -159,34 +160,22 @@ def cover() -> bd.Part:
     return part
 
 
-def boss_rects() -> list[tuple[float, float, float, float]]:
-    """The two pin bosses (x0, x1, y0, y1), each round a 2 x 2 group and joined to its end wall."""
-    out = []
-    for cols in (RAIL_COLS[:2], RAIL_COLS[2:]):
-        (xa, ya), (xb_, yb_) = board_xy(cols[0], RAIL_ROWS[0]), board_xy(cols[1], RAIL_ROWS[1])
-        x0, x1 = sorted((xa, xb_))
-        y0, y1 = sorted((ya, yb_))
-        x0, x1 = x0 - 3.0, x1 + 3.0
-        x0 = -BOARD_L / 2 - CLEAR - 0.5 if x0 < 0 else x0
-        x1 = BOARD_L / 2 + CLEAR + 0.5 if x1 > 0 else x1
-        out.append((x0, x1, y0 - 3.0, y1 + 3.0))
-    return out
-
-
 def base() -> bd.Part:
-    """Base, z -15.8 .. 0: the board's back side in a 10 mm deep room, the 8 pins in two bosses."""
+    """Base, z -15.8 .. 0: holds the board by its edge in a rectangular pocket (board front flush with the base top),
+    the back side and the free-hanging power-rail pins in a 10 mm deep room, Technic holes through the floor."""
     zb = -BASE_H
     floor_top = -PCB_T - BACK_ROOM - 0.4               # pin tips 10 mm under the back, 0.4 clear
-    boss_top = -PCB_T - SPACER - 0.1                   # under the spacers
-    body = outline(zb, 0.0) - cavity(floor_top, 0.1)
-    for x0, x1, y0, y1 in boss_rects():
-        body += box(x0, x1, y0, y1, floor_top - 0.5, boss_top)
-    tools = technic_holes(zb, 0.0) + edge_openings(zb, 0.0)
-    for cols in (RAIL_COLS[:2], RAIL_COLS[2:]):         # 8 mm deep square socket for each 4-pin group
-        x, y = board_xy((cols[0] + cols[1]) / 2, (RAIL_ROWS[0] + RAIL_ROWS[1]) / 2)
-        h, (hl, dl) = RAIL_SOCKET / 2, (RAIL_LEADIN[0] / 2, RAIL_LEADIN[1])
-        tools.append(box(x - h, x + h, y - h, y + h, floor_top - 0.2, boss_top + 0.1))
-        tools.append(box(x - hl, x + hl, y - hl, y + hl, boss_top - dl, boss_top + 0.1))
+    x0, x1 = -BOARD_L / 2 + LEDGE, BOARD_L / 2 - LEDGE
+    y0, y1 = BOARD_TOP_Y - BOARD_W + LEDGE, BOARD_TOP_Y - LEDGE
+    body = outline(zb, 0.0) - cavity(-PCB_T, 0.1) - box(x0, x1, y0, y1, floor_top, -PCB_T + 0.01)
+    tools = technic_holes(zb, 0.0) + edge_openings(zb, 0.0, BOARD_TOP_Y + CLEAR)   # the ledge stays under the board
+    for cols in (RAIL_COLS[:2], RAIL_COLS[2:]):         # the pins' plastic spacers stand off the ledge: notches
+        (xa, ya), (xc, yc) = board_xy(cols[0], RAIL_ROWS[0]), board_xy(cols[1], RAIL_ROWS[1])
+        m = 1.27 + SPACER_CLEAR
+        tools.append(box(min(xa, xc) - m, max(xa, xc) + m, min(ya, yc) - m, max(ya, yc) + m, floor_top, -PCB_T + 0.01))
+    for x in SIDE_COLS:                                 # floor holes, plain; room above for the pin's other half
+        for y in FLOOR_ROWS:
+            tools.append(cyl(PIN_D / 2, zb - 0.1, floor_top + FLOOR_PIN_ROOM, x, y))
     part = body - bd.Compound(tools)
     part.label = "lipower_base"
     return part
