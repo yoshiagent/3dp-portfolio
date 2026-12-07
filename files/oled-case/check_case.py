@@ -26,7 +26,9 @@ for i, (xb, yb) in enumerate(C.HOLES):
         for dx, dy in ((1.7, 0), (-1.7, 0), (0, 0.95), (0, -0.95)):
             if ins(s, (x + dx, y + dy, -0.6)): ok = False; print("  peg touches slot wall", xb, yb, dx, dy)
         if not ins(s, (x, y, -C.PCB_T - 0.2)): ok = False; print("  peg too short", xb, yb)
-        if ins(l, (x, y, C.Z_LID_IN + 0.1)) and C.Z_LID_IN + 0.1 > -C.PEG_L: ok = False
+        if not ins(l, (x, y, -C.PEG_L - 0.05)) or ins(l, (x, y, -C.PEG_L + 0.05)):
+            ok = False; print("  lid post not on the peg tip", xb, yb)
+        if ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)): ok = False; print("  lid post hits board", xb, yb)
     elif not ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)):
         ok = False; print("  no lid post at", xb, yb)
 # pry notches: open at the lid's edge, from the back face to PRY gap above the lid's inner face
@@ -34,6 +36,14 @@ for sx in (-1, 1):
     for z in (C.Z_BACK + 0.05, C.Z_LID_IN + C.PRY[1] - 0.05):
         if ins(s, (sx * (C.IN_X + C.WALL / 2), 0, z)): ok = False; print("  pry notch closed", sx, z)
     if not ins(s, (sx * (C.IN_X + C.WALL / 2), 0, C.Z_LID_IN + C.PRY[1] + 0.1)): ok = False; print("  notch too deep", sx)
+# snap: every ridge peak stands past the opening (would interfere without the groove) and sits in the groove
+for side, u0, u1 in C.SNAP_SEGS:
+    u = (u0 + u1) / 2
+    pk = (C.IN_X if side[0] == "x" else C.IN_Y) - C.LID_FIT + C.SNAP_OUT - 0.02
+    pt = (pk if side[1] == "+" else -pk, u, C.SNAP_Z) if side[0] == "x" else (u, pk if side[1] == "+" else -pk, C.SNAP_Z)
+    if not ins(l, pt) or pk < (C.IN_X if side[0] == "x" else C.IN_Y) + 0.1: ok = False; print("  ridge missing", side, u)
+print("snap interference", round(C.SNAP_OUT - C.LID_FIT, 2), "groove clearance", round(C.GROOVE - C.SNAP_OUT + C.LID_FIT, 2),
+      "lip behind groove", round(C.SNAP_Z - C.SNAP_OUT - 0.05 - C.Z_BACK, 2))
 print("peg tip z", -C.PEG_L, "lid inner face", C.Z_LID_IN, "header back", -C.PCB_T - C.HEADER_BACK, "lid outer", C.Z_BACK)
 # window open over the whole dark area, glass behind the plate
 xc, yc = C.board_xy(C.VIEW[0], C.VIEW[1])
