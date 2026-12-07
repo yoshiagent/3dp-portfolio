@@ -97,10 +97,27 @@ for sx in (-1, 1):
         fail("no floor under the screw head", sx)
 
 print("4. engraving and walls")
-for pt, name in (((0.0, -4.0), "beak"), ((C.TX_X + 10.1, C.TX_Y), "eye ring"), ((5.0, 3.5 + 5.25), "brow"),
+for pt, name in (((C.TX_X + 10.1, C.TX_Y), "eye ring"), ((5.0, 3.5 + 5.25), "brow"),
                  ((0.0, 22.5), "chevron"), ((5.5, (O.TOE_Y[0] + O.TOE_Y[1]) / 2), "toe")):
     if ins(s, (*pt, C.Z_TOP - O.ENGRAVE + 0.05)) or not ins(s, (*pt, C.Z_TOP - O.ENGRAVE - 0.05)):
         fail("engraving depth", name)
+# nose: crystal top visible through the front; solder pocket depth
+xc, yc, ln, wd, xh = C.XTAL
+for x in (xc - ln / 2 + 0.5, xc, xc + ln / 2 - 0.5):
+    if ins(s, (x, yc, C.Z_TOP - 0.05)) or ins(s, (x, yc, xh + 0.05)):
+        fail("nose not open over the crystal at x", x)
+print("   nose: crystal to the opening edge", round(s.distance_to([ch for ch in mod.children if ch.label == "crystal"][0]), 3))
+w, h, d = O.SOLDER_POCKET
+for i in range(4):
+    x = C.HEADER_X + (i - 1.5) * 2.54
+    if ins(s, (x, C.HEADER_Y, C.Z_FRONT_IN + d - 0.05)) or not ins(s, (x, C.HEADER_Y, C.Z_FRONT_IN + d + 0.05)):
+        fail("solder pocket depth at pin", i)
+pocket = C.box(C.HEADER_X - w / 2, C.HEADER_X + w / 2, C.HEADER_Y - h / 2, C.HEADER_Y + h / 2, C.Z_FRONT_IN, C.Z_TOP)
+art = s & pocket
+thin = C.Z_TOP - O.ENGRAVE - (C.Z_FRONT_IN + d)
+print("   solder pocket: room above the board front", round(C.Z_FRONT_IN + d, 2), " plate left under the brow", round(thin, 2))
+thin < 0.55 and fail("plate too thin at the brow over the solder pocket")
+print("   pocket: board edge to wall", round(O.IN_X - C.BOARD_W / 2, 3), round(O.IN_Y - C.BOARD_H / 2, 3))
 print("   front plate under the engraving", round(C.Z_TOP - O.ENGRAVE - C.Z_FRONT_IN, 2))
 for sx in (-1, 1):
     yc = O.WING_Y[0] - sum(O.WING_R) / 2
@@ -134,14 +151,14 @@ for ang in range(0, 360, 15):
 print("   min gap case + screws + module + wires to the servo over 360 deg:", round(gap, 2))
 
 print("6. lid snaps (2 pairs) and pry notches")
-hx = C.IN_X - C.LID_FIT
+hx = O.IN_X - C.LID_FIT
 for dy in (0.0, O.SNAP2_DY):
     yc = sum(C.HOOK_Y) / 2 + dy
     for sx in (-1, 1):
-        tipp = (sx * (C.IN_X + 0.3), yc, C.HOOK_Z[0] + 0.1)
+        tipp = (sx * (O.IN_X + 0.3), yc, C.HOOK_Z[0] + 0.1)
         if not ins(l, tipp): fail("hook missing", sx, dy)
         if ins(s, tipp): fail("hook hits wall", sx, dy)
-        wall_x = sx * (C.IN_X + C.WALL / 2)
+        wall_x = sx * (O.IN_X + C.WALL / 2)
         if not ins(s, (wall_x, yc, C.WINDOW_Z[0] - 0.3)) or not ins(s, (wall_x, yc, C.WINDOW_Z[1] + 0.3)):
             fail("window not closed", sx, dy)
         if ins(l, (sx * (hx - C.ARM_W - C.ARM_SLOT / 2), dy, (C.Z_BACK + C.Z_LID_IN) / 2)): fail("arm slot closed", sx, dy)

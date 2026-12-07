@@ -6,7 +6,8 @@ in ultrasonic_case.py, whose constants and helpers are reused here; that file is
 Owl details (user's choice: box case + owl details, engraved, front face flat so it still prints face down):
   ear tufts   two rounded points standing up from the top corners (outline, full depth)
   eyes        an engraved ring round each transducer hole (facial discs)
-  beak        engraved triangle between the eyes, brows: an engraved V above it
+  nose        the crystal shows through an opening between the eyes (rev 3; rev 1-2 had an engraved beak),
+              brows: an engraved V above it
   forehead    small engraved chevrons (feathers);  feet: 3 toe grooves each at the bottom edge
   wings       3 engraved feather scallops on each side face
 Head hood: the pocket goes up past the board's top edge to Y_HOOD_IN, room for the 4-pin housing on the pins
@@ -26,7 +27,7 @@ from cadgen import step
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ultrasonic_case as C  # noqa: E402
-from ultrasonic_case import (HEADER_X, HOLES, IN_X, IN_Y, LID_FIT, OUT_X, PIN_Z, TX_X, TX_Y,  # noqa: E402
+from ultrasonic_case import (HEADER_X, HOLES, LID_FIT, OUT_X, PIN_Z, TX_X, TX_Y,  # noqa: E402
                              Y_BOT, Z_BACK, Z_FRONT_IN, Z_LID_IN, Z_TOP, box, rbox, rrect_loft, ycyl, zcyl)
 
 # --- head hood ---
@@ -36,8 +37,12 @@ WIRE_D = 1.4                        # jumper wire (assumed)
 HOOD_ROOM = 4.0                     # above the housing: the wires bend to the back
 Y_PLUG0 = C.BOARD_H / 2             # housing sits on the header plastic at the board's top edge
 Y_PLUG1 = Y_PLUG0 + DUPONT_L
-Y_HOOD_IN = Y_PLUG1 + HOOD_ROOM     # pocket top
-Y_HEAD = Y_HOOD_IN + C.WALL         # head top outer face
+# rev 3 (user): the pocket 0.05 bigger all round (board edge to wall 0.5 -> 0.55); outside unchanged, the lid
+# grows with the pocket (same LID_FIT)
+CAV_GROW = 0.05
+IN_X, IN_Y = C.IN_X + CAV_GROW, C.IN_Y + CAV_GROW
+Y_HOOD_IN = Y_PLUG1 + HOOD_ROOM + CAV_GROW      # pocket top
+Y_HEAD = Y_PLUG1 + HOOD_ROOM + C.WALL           # head top outer face
 WIRE_SLOT_Y0 = Y_PLUG1 - 1.3        # slot in the lid's top edge, up to the lid's top
 WIRE_SLOT_W = C.DUPONT_W
 PLUG_POCKET = 0.6                   # lid's inner face set back over the housing (pin line +-1 mm)
@@ -61,7 +66,11 @@ SUP_BACK_GAP = 0.3
 ENGRAVE = 0.6                       # depth on the front face (front plate 2.0 -> 1.4 left)
 GROOVE = 0.8                        # line width
 EYE_RING = (9.7, 10.5)              # around the D17 holes (chamfer edge at 9.1)
-BEAK = ((0.0, -8.5), (1.8, -2.0), (-1.8, -2.0))  # counter-clockwise: face normal +z
+# rev 3 (user): the crystal shows through the front plate as the nose (the engraved beak is gone)
+NOSE_CLEAR = 0.3                    # opening = crystal outline (rounded ends) + 0.3 a side
+# rev 3 (user): blind pocket in the front plate's inside over the header's 4 solder joints on the board front
+SOLDER_POCKET = (12.2, 3.0, 0.8)    # x, y size centred on the pin row, depth into the plate (plate 2.0, brow
+                                    # engraving 0.6 crosses it -> 0.6 left there)
 BROW = ((0.0, 3.5), (10.0, 14.0))   # one arm of the V, mirrored
 CHEVRONS = ((-7.0, 22.5), (0.0, 22.5), (7.0, 22.5), (-3.5, 18.5), (3.5, 18.5))
 CHEVRON = (2.0, 1.5)                # half width, rise of each arm
@@ -89,7 +98,6 @@ def front_art() -> bd.Sketch:
         sk += slot((sx * x0, y0), (sx * x1, y1))
         for x in TOES:
             sk += slot((sx * x, TOE_Y[0]), (sx * x, TOE_Y[1]))
-    sk += bd.Polygon(*BEAK, align=None)
     hw, rise = CHEVRON
     for x, y in CHEVRONS:
         sk += slot((x - hw, y + rise), (x, y)) + slot((x, y), (x + hw, y + rise))
@@ -131,7 +139,7 @@ def side_cuts(dy: float) -> list:
 
 def shell() -> bd.Part:
     body = bd.extrude(bd.Plane.XY.offset(Z_BACK) * outline(), amount=Z_TOP - Z_BACK)
-    body -= rbox(-IN_X, IN_X, -IN_Y, Y_HOOD_IN, Z_BACK - 0.1, Z_FRONT_IN, 0.4)
+    body -= rbox(-IN_X, IN_X, -IN_Y, Y_HOOD_IN, Z_BACK - 0.1, Z_FRONT_IN, 0.4 + CAV_GROW)
     for x, y in HOLES:
         body += zcyl(C.POST_D, 0.0, Z_FRONT_IN + 0.01, x, y)
     tools = []
@@ -147,6 +155,12 @@ def shell() -> bd.Part:
         tools.append(ycyl(C.DRIVER_D, Y_HOOD_IN - 0.1, Y_HEAD + 0.1, x, 0.0))   # screwdriver, top of the head
     tools += side_cuts(0.0) + side_cuts(SNAP2_DY)
     tools.append(ycyl(C.HORN_SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1))
+    xc, yc, ln, wd, _ = C.XTAL                                                 # nose: the crystal shows
+    tools.append(bd.extrude(bd.Plane.XY.offset(Z_FRONT_IN - 0.1) * bd.Pos(xc, yc) *
+                            bd.SlotCenterToCenter(ln - wd, wd + 2 * NOSE_CLEAR), amount=Z_TOP - Z_FRONT_IN + 0.2))
+    w, h, d = SOLDER_POCKET                                                    # header solder joints
+    tools.append(box(HEADER_X - w / 2, HEADER_X + w / 2, C.HEADER_Y - h / 2, C.HEADER_Y + h / 2,
+                     Z_FRONT_IN - 0.1, Z_FRONT_IN + d))
     tools.append(C.horn_recess())
     tools.append(bd.extrude(bd.Plane.XY.offset(Z_TOP - ENGRAVE) * front_art(), amount=ENGRAVE + 0.1))
     tools.append(wings())
@@ -178,7 +192,7 @@ def shell_print() -> bd.Part:
 
 
 def lid() -> bd.Part:
-    hx, r, c = IN_X - LID_FIT, 0.4 - LID_FIT, C.LID_LEADIN
+    hx, r, c = IN_X - LID_FIT, 0.4 + CAV_GROW - LID_FIT, C.LID_LEADIN
     y0, y1 = -IN_Y + LID_FIT, Y_HOOD_IN - LID_FIT
     body = rbox(-hx, hx, y0, y1, Z_BACK, Z_LID_IN - c, r)
     body += rrect_loft(-hx, hx, y0, y1, Z_LID_IN - c - 0.01, c, Z_LID_IN, r)
