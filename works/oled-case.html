@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>0.96 吋 OLED 模組外殼｜3D 列印作品集</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<nav class="topnav"><div class="wrap">
+<a href="https://yoshiagent.github.io/MechanicalAI/">← MechanicalAI</a>
+<span class="sep">｜</span><a href="../index.html">3D 列印作品集</a>
+<span class="sep">｜</span><a href="../software.html">使用的設計軟體</a>
+</div></nav>
+<div class="wrap">
+<div class="crumb"><a href="../index.html">← 全部作品</a>　｜　<a href="../software.html">使用的設計軟體</a></div>
+<div class="head">
+<h1>0.96 吋 OLED 模組外殼</h1>
+<div class="en">Case for a 0.96&quot; I2C OLED Module</div>
+<div class="meta"><span class="badge k-own">自製設計</span><span>2026-12-07</span></div>
+</div>
+
+<p class="lead">給常見的 0.96 吋 I2C OLED 模組（VCC／GND／SCL／SDA，板子 28.9 × 27.2 mm）做的簡單外殼：前殼有顯示窗，模組用四個安裝孔套在前殼的定位柱上，後蓋壓進去夾住板子，杜邦線從後蓋的槽插上排針。兩件、不用螺絲。</p>
+
+<div class="layout">
+<div class="gallery"><div class="main"><img id="mainimg" src="../img/oled-case/oled_case_preview.png" alt="0.96 吋 OLED 模組外殼"></div><p class="cap" id="cap">oled_case_preview</p><div class="strip"><button type="button" data-src="../img/oled-case/oled_case_preview.png" data-cap="oled_case_preview" aria-current="true" aria-label="圖片 1"><img src="../img/oled-case/oled_case_preview.png" alt="" loading="lazy"></button><button type="button" data-src="../img/oled-case/oled_case_exploded.png" data-cap="oled_case_exploded（FreeCAD 等角視圖）" aria-current="false" aria-label="圖片 2"><img src="../img/oled-case/oled_case_exploded.png" alt="" loading="lazy"></button><button type="button" data-src="../img/oled-case/oled_case_back.png" data-cap="oled_case_back（FreeCAD 等角視圖）" aria-current="false" aria-label="圖片 3"><img src="../img/oled-case/oled_case_back.png" alt="" loading="lazy"></button></div></div>
+<div class="panel"><h2>重點規格</h2><dl class="specs"><dt>外形</dt><dd>32.5 × 30.8 × 8.1 mm</dd><dt>組成</dt><dd>前殼（顯示窗 24.5 × 13.5，外緣倒角 0.8）＋後蓋（壓入，每邊 0.08 間隙）</dd><dt>固定</dt><dd>前殼 4 根柱子頂住板子正面，柱上的 Ø1.5 定位銷穿過安裝孔，插進後蓋柱子的孔；後蓋柱子從背面夾住板子</dd><dt>接線</dt><dd>後蓋開 11.2 × 3.4 mm 槽，4 pin 杜邦母頭從背面直接插排針</dd></dl>
+<div class="tools"><a class="badge tool" href="../software.html#build123d">build123d</a><a class="badge tool" href="../software.html#python">Python</a><a class="badge tool" href="../software.html#bambu-studio">Bambu Studio</a></div></div>
+</div>
+
+<div class="secs"><section class="sec"><h2>設計</h2><ul><li>板子尺寸用使用者量的 28.9 × 27.2 mm，其餘位置從正、背面照片量（約 53 px/mm）：安裝孔中心距 23.5 × 23.85 mm、排針在上緣中間、玻璃面板約 27.9 × 20 mm</li><li>厚度照片看不出來，先用常見值：PCB 1.2、玻璃 1.5 mm，背面排針塑膠座 2.5 mm；前殼內面離玻璃留 0.2，後蓋離排針座留 0.3</li><li>顯示窗對準面板發光區（約 24 × 13 mm），每邊多留一點，外緣 0.8 mm 倒角，斜著看也不會擋到</li><li>軟排線從板子下緣繞到背面：下緣牆在那一段多挖 1 mm 讓位</li></ul></section><section class="sec"><h2>建模與檢查</h2><ul><li>build123d 參數化：所有尺寸都在 oled_case.py 開頭</li><li>放一個模組替身（板子、玻璃、軟排線、排針）檢查：外殼和模組沒有重疊，四個角前後都夾得到板子，顯示窗整個開著，杜邦頭的路徑通到排針座</li><li>列印：前殼顯示面朝下、後蓋外面朝下，一盤約 30 分鐘，Bambu Studio 沒有警告</li></ul></section><section class="sec"><h2>待實測</h2><ul><li>厚度是假設值：玻璃太厚前殼會壓不緊、太薄會晃，改 GLASS_T；後蓋太緊或太鬆改 LID_FIT</li><li>照片量的位置誤差約 ±0.3 mm：定位銷 Ø1.5 插 1.9 寬的長孔有餘裕，顯示窗位置要裝上去確認</li></ul></section></div>
+<section class="panel"><h2>檔案下載</h2><div class="tablewrap"><table class="files"><thead><tr><th>預覽</th><th>類型</th><th>說明／下載</th><th>大小</th></tr></thead><tbody><tr><td class="pv"><a class="fthumb-link" href="../img/oled-case/files/oled_case_plate.3mf.jpg" target="_blank" rel="noopener"><img class="fthumb" src="../img/oled-case/files/oled_case_plate.3mf.jpg" alt="oled_case_plate.3mf 預覽" loading="lazy"></a></td><td><span class="badge t-mf">3MF</span></td><td>一盤：前殼＋後蓋（已轉成列印方向）<br><a class="fn" href="../files/oled-case/oled_case_plate.3mf" download>oled_case_plate.3mf</a></td><td class="sz">74 KB</td></tr><tr><td class="pv"><a class="fthumb-link" href="../img/oled-case/files/oled_case_assembly.step.jpg" target="_blank" rel="noopener"><img class="fthumb" src="../img/oled-case/files/oled_case_assembly.step.jpg" alt="oled_case_assembly.step 預覽" loading="lazy"></a></td><td><span class="badge t-src">檔案</span></td><td>組立 STEP（含模組替身）<br><a class="fn" href="../files/oled-case/oled_case_assembly.step" download>oled_case_assembly.step</a></td><td class="sz">405 KB</td></tr><tr><td class="pv"><span class="fthumb-none" aria-hidden="true">PY</span></td><td><span class="badge t-src">PY</span></td><td>建模腳本（build123d）<br><a class="fn" href="../files/oled-case/oled_case.py" download>oled_case.py</a></td><td class="sz">7 KB</td></tr><tr><td class="pv"><span class="fthumb-none" aria-hidden="true">PY</span></td><td><span class="badge t-src">PY</span></td><td>列印網格與排盤腳本<br><a class="fn" href="../files/oled-case/print_plate.py" download>print_plate.py</a></td><td class="sz">2 KB</td></tr><tr><td class="pv"><span class="fthumb-none" aria-hidden="true">PY</span></td><td><span class="badge t-src">PY</span></td><td>干涉、夾持、開孔檢查<br><a class="fn" href="../files/oled-case/check_case.py" download>check_case.py</a></td><td class="sz">2 KB</td></tr></tbody></table></div><p class="none">FCStd 用 FreeCAD 1.1 開啟（參數在 Params 試算表）；3MF 可直接拖進 Bambu Studio 或其他切片軟體。</p></section>
+<nav class="pager"><span></span><a href="lipower-case.html">較舊：鋰電池充電電源模組 Technic 外殼 →</a></nav>
+</div>
+<footer><div class="wrap">
+<strong>資料來源</strong>
+<ul>
+<li>模型、參數與說明：本機專案資料夾 C:\CludeHome\3DP（FreeCAD、OpenSCAD、build123d 原始檔與 Bambu Studio 專案）</li>
+<li>FreeCAD 預覽圖由 FreeCAD 1.1 繪製；3MF 縮圖取自檔案內建的 Bambu Studio 列印盤預覽</li>
+<li>網站產生日期：2026-12-07</li>
+</ul></div></footer>
+<script>
+document.querySelectorAll('.strip button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.getElementById('mainimg').src = b.dataset.src;
+    document.getElementById('cap').textContent = b.dataset.cap;
+    document.querySelectorAll('.strip button').forEach(function (o) { o.setAttribute('aria-current', o === b); });
+  });
+});
+</script>
+</body>
+</html>
