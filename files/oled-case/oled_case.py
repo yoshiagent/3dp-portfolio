@@ -9,6 +9,8 @@ Two printed parts, no hardware:
   lid    plate that presses into the shell's back opening (lead-in chamfer); 2 posts at the other diagonal clamp
          the board from behind, a slot lets a 4-pin Dupont plug onto the header pins (straight, out of the back)
 
+Rev 4: lid posts 0.2 shorter, Dupont slot 1 mm taller; ridges were too loose -> a flexible arm with a hook on each
+side of the lid snaps into a closed window in each side wall (push the hooks in through the windows to open).
 Rev 3: lid posts at all 4 corners (2 on the board back, 2 on the peg tips); press fit was too loose ->
 45 deg snap ridges on the lid edge into a groove round the shell's inside, pry notches still work to open it.
 Rev 2 (2026-12-07, after the first print): case 1 mm shallower (header plastic about level with the back),
@@ -48,13 +50,17 @@ LID_T = 1.2
 LID_FIT = 0.08                             # lid to shell opening, each side (press fit)
 LID_LEADIN = 0.4                           # chamfer round the lid's leading edge
 LID_POST_D = 3.4                           # lid posts at all 4 corners: on the board back, or on the peg tips
-SNAP_OUT, SNAP_Z = 0.3, -3.55              # rev 3: 45 deg ridges on the lid edge stand out 0.3, centred at z
-GROOVE = 0.4                               # groove in the shell walls: depth past the opening (ridge peak + 0.18)
-# ridge segments on the lid edge: (side, from, to); side x- / x+ run along y, y- / y+ run along x
-SNAP_SEGS = [("x-", -10.0, -3.5), ("x-", 3.5, 10.0), ("x+", -10.0, -3.5), ("x+", 3.5, 10.0),
-             ("y-", -8.0, 8.0), ("y+", -12.0, -7.0), ("y+", 6.5, 11.5)]
+POST_GAP = 0.2                             # rev 4: lid posts 0.2 short of the board back / peg tips
+# rev 4 snap: a cantilever arm cut into each side of the lid (in-plane, bends inward into its slot) carries a hook
+# that springs into a closed window in the shell's side wall.  Arm root ARM_Y0, free end ARM_Y1 (same on both sides).
+ARM_Y0, ARM_Y1, ARM_W, ARM_SLOT = -9.0, 2.5, 1.2, 0.6
+HOOK_Y = (-0.5, 2.5)                       # hook block along the arm's free end
+HOOK_OUT = 0.5                             # hook stands past the lid edge (0.42 into the wall, slot lets it bend 0.6)
+HOOK_Z = (-2.9, -2.6, -2.0)                # flat catch face, top of the vertical tip, top of the 50 deg lead-in
+WINDOW_Y, WINDOW_Z = (-1.0, 3.0), (-2.95, -1.5)   # closed window through each side wall
 DUPONT = (11.2, 3.4)                       # slot for a 4-pin Dupont housing (10.2 x 2.5); header plastic sits in it
-PRY = (6.0, 0.8)                           # notch in both side walls: length along y, gap above the lid's inner face
+DUPONT_DOWN = 1.0                          # rev 4: slot 1 mm taller, grown toward the board centre (top edge is open)
+PRY = (5.0, 0.8, 7.0)                      # notch in both side walls: length along y, gap above the lid's inner face, centre y
 WIN_CHAMFER = 0.8
 FPC_RELIEF = 1.0                           # extra room in the bottom wall for the flex fold
 
@@ -122,10 +128,9 @@ def shell() -> bd.Part:
     tools = [window(), box(xa, xc, -IN_Y - FPC_RELIEF, -IN_Y + 0.1, -PCB_T - 1.0, Z_FRONT_IN)]
     for sx in (-1, 1):                                                       # pry notches, both sides
         x0, x1 = sorted((sx * (IN_X - 0.1), sx * (OUT_X + 0.1)))
-        tools.append(box(x0, x1, -PRY[0] / 2, PRY[0] / 2,
+        tools.append(box(x0, x1, PRY[2] - PRY[0] / 2, PRY[2] + PRY[0] / 2,
                          Z_BACK - 0.1, Z_LID_IN + PRY[1]))
-    tools.append(rbox(IN_X + GROOVE, IN_Y + GROOVE, SNAP_Z - SNAP_OUT - 0.05, SNAP_Z + SNAP_OUT + 0.05,
-                      0.4 + GROOVE))                                         # snap groove all round
+        tools.append(box(x0, x1, *WINDOW_Y, *WINDOW_Z))                      # closed snap window
     part = body - bd.Compound(tools)
     part.label = "oled_shell"
     return part
@@ -138,19 +143,19 @@ def lid() -> bd.Part:
     tools = []
     for i, (xb, yb) in enumerate(HOLES):
         x, y = board_xy(xb, yb)
-        top = -PEG_L if i in PEG_HOLES else -PCB_T                           # peg tip / board back
+        top = (-PEG_L if i in PEG_HOLES else -PCB_T) - POST_GAP             # peg tip / board back, less the gap
         body += cyl(LID_POST_D, Z_LID_IN - 0.01, top, x, y)
-    a = SNAP_OUT * 2 ** 0.5                                                  # square bar turned 45 deg
-    for side, u0, u1 in SNAP_SEGS:
-        L, u = u1 - u0, (u0 + u1) / 2
-        if side[0] == "x":
-            x = (hx if side[1] == "+" else -hx)
-            body += bd.Pos(x, u, SNAP_Z) * bd.Rot(0, 45, 0) * bd.Box(a, L, a)
-        else:
-            y = (hy if side[1] == "+" else -hy)
-            body += bd.Pos(u, y, SNAP_Z) * bd.Rot(45, 0, 0) * bd.Box(L, a, a)
+    arm_cut = (box(hx - ARM_W - ARM_SLOT, hx - ARM_W, ARM_Y0, ARM_Y1 + ARM_SLOT, Z_BACK - 0.1, Z_LID_IN + 0.1)
+               + box(hx - ARM_W - ARM_SLOT, hx + 0.1, ARM_Y1, ARM_Y1 + ARM_SLOT, Z_BACK - 0.1, Z_LID_IN + 0.1))
+    z0, z1, z2 = HOOK_Z
+    tip = bd.extrude(bd.Plane.XZ * bd.Polygon((hx - 0.01, z0), (hx + HOOK_OUT, z0), (hx + HOOK_OUT, z1), (hx - 0.01, z2),
+                                              align=None), amount=HOOK_Y[1] - HOOK_Y[0])
+    hook = box(hx - ARM_W, hx, *HOOK_Y, Z_LID_IN - 0.5, z2) + bd.Pos(0, HOOK_Y[1], 0) * tip
+    for m in (lambda q: q, lambda q: bd.mirror(q, bd.Plane.YZ)):
+        body = body - m(arm_cut) + m(hook)
     xh, yh = board_xy(HEADER_XB, HEADER_YB)
-    tools.append(box(xh - DUPONT[0] / 2, xh + DUPONT[0] / 2, yh - DUPONT[1] / 2, yh + DUPONT[1] / 2, Z_BACK - 0.1, Z_LID_IN + 0.1))
+    tools.append(box(xh - DUPONT[0] / 2, xh + DUPONT[0] / 2, yh - DUPONT[1] / 2 - DUPONT_DOWN, yh + DUPONT[1] / 2,
+                     Z_BACK - 0.1, Z_LID_IN + 0.1))
     part = body - bd.Compound(tools)
     part.label = "oled_lid"
     return part

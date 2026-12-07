@@ -26,24 +26,34 @@ for i, (xb, yb) in enumerate(C.HOLES):
         for dx, dy in ((1.7, 0), (-1.7, 0), (0, 0.95), (0, -0.95)):
             if ins(s, (x + dx, y + dy, -0.6)): ok = False; print("  peg touches slot wall", xb, yb, dx, dy)
         if not ins(s, (x, y, -C.PCB_T - 0.2)): ok = False; print("  peg too short", xb, yb)
-        if not ins(l, (x, y, -C.PEG_L - 0.05)) or ins(l, (x, y, -C.PEG_L + 0.05)):
-            ok = False; print("  lid post not on the peg tip", xb, yb)
+        t = -C.PEG_L - C.POST_GAP
+        if not ins(l, (x, y, t - 0.05)) or ins(l, (x, y, t + 0.05)):
+            ok = False; print("  lid post not POST_GAP short of the peg tip", xb, yb)
         if ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)): ok = False; print("  lid post hits board", xb, yb)
-    elif not ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)):
+    elif not ins(l, (x + 1.0, y, -C.PCB_T - C.POST_GAP - 0.05)) or ins(l, (x + 1.0, y, -C.PCB_T - C.POST_GAP + 0.05)):
         ok = False; print("  no lid post at", xb, yb)
 # pry notches: open at the lid's edge, from the back face to PRY gap above the lid's inner face
 for sx in (-1, 1):
     for z in (C.Z_BACK + 0.05, C.Z_LID_IN + C.PRY[1] - 0.05):
-        if ins(s, (sx * (C.IN_X + C.WALL / 2), 0, z)): ok = False; print("  pry notch closed", sx, z)
-    if not ins(s, (sx * (C.IN_X + C.WALL / 2), 0, C.Z_LID_IN + C.PRY[1] + 0.1)): ok = False; print("  notch too deep", sx)
-# snap: every ridge peak stands past the opening (would interfere without the groove) and sits in the groove
-for side, u0, u1 in C.SNAP_SEGS:
-    u = (u0 + u1) / 2
-    pk = (C.IN_X if side[0] == "x" else C.IN_Y) - C.LID_FIT + C.SNAP_OUT - 0.02
-    pt = (pk if side[1] == "+" else -pk, u, C.SNAP_Z) if side[0] == "x" else (u, pk if side[1] == "+" else -pk, C.SNAP_Z)
-    if not ins(l, pt) or pk < (C.IN_X if side[0] == "x" else C.IN_Y) + 0.1: ok = False; print("  ridge missing", side, u)
-print("snap interference", round(C.SNAP_OUT - C.LID_FIT, 2), "groove clearance", round(C.GROOVE - C.SNAP_OUT + C.LID_FIT, 2),
-      "lip behind groove", round(C.SNAP_Z - C.SNAP_OUT - 0.05 - C.Z_BACK, 2))
+        if ins(s, (sx * (C.IN_X + C.WALL / 2), C.PRY[2], z)): ok = False; print("  pry notch closed", sx, z)
+    if not ins(s, (sx * (C.IN_X + C.WALL / 2), C.PRY[2], C.Z_LID_IN + C.PRY[1] + 0.1)): ok = False; print("  notch too deep", sx)
+# snap: each hook stands past the opening, inside the closed window, with wall above and below; arm free to bend
+hx = C.IN_X - C.LID_FIT
+yc = sum(C.HOOK_Y) / 2
+for sx in (-1, 1):
+    tip = (sx * (C.IN_X + 0.3), yc, C.HOOK_Z[0] + 0.1)
+    if not ins(l, tip): ok = False; print("  hook missing", sx)
+    if ins(s, tip): ok = False; print("  hook hits wall", sx)
+    wall_x = sx * (C.IN_X + C.WALL / 2)
+    if not ins(s, (wall_x, yc, C.WINDOW_Z[0] - 0.3)) or not ins(s, (wall_x, yc, C.WINDOW_Z[1] + 0.3)):
+        ok = False; print("  window not closed", sx)
+    if ins(s, (wall_x, yc, C.HOOK_Z[0] + 0.1)): ok = False; print("  window not open at the hook", sx)
+    # slot between the arm and the lid is open (arm can bend inward by ARM_SLOT)
+    if ins(l, (sx * (hx - C.ARM_W - C.ARM_SLOT / 2), 0, (C.Z_BACK + C.Z_LID_IN) / 2)): ok = False; print("  arm slot closed", sx)
+    if ins(l, (sx * (hx - 0.3), C.ARM_Y1 + C.ARM_SLOT / 2, (C.Z_BACK + C.Z_LID_IN) / 2)): ok = False; print("  arm end attached", sx)
+arm_len = C.ARM_Y1 - C.ARM_Y0
+d = C.HOOK_OUT - C.LID_FIT
+print("hook interference", round(d, 2), "arm", arm_len, "x", C.ARM_W, "bend strain %", round(100 * 1.5 * C.ARM_W * d / arm_len ** 2, 2))
 print("peg tip z", -C.PEG_L, "lid inner face", C.Z_LID_IN, "header back", -C.PCB_T - C.HEADER_BACK, "lid outer", C.Z_BACK)
 # window open over the whole dark area, glass behind the plate
 xc, yc = C.board_xy(C.VIEW[0], C.VIEW[1])
