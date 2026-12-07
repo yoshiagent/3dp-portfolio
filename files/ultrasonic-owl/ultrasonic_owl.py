@@ -14,11 +14,12 @@ Head hood: the pocket goes up past the board's top edge to Y_HOOD_IN, room for t
 (DUPONT_L long, assumed 14) and the wires' bend to the back; the lid is as tall as the pocket, its top edge has
 the wire slot.  A second snap pair holds the lid's upper half.
 Rev 4: no front posts, the front plate's inside lies on the board front, so the crystal stands out of the nose
-and the solder slot goes through; the case is 8.2 deep and the horn recess is centred at z = SHAFT_Z.
+and the solder slot goes through; the case is 8.2 deep.
+Rev 5: the horn recess is in an L foot behind the lid (side view: an L), shaft SHAFT_BACK behind the back face;
+screw heads sit on the foot top (no counterbores), no screwdriver holes in the head.
 Printing: supports are set in the Bambu project (print_plate_owl.py), painted on the horn recess only.
-Assembly: horn on the servo -> shell on the horn, 2 x M2 x 5 with a long screwdriver through the 2 holes in the
-top of the head -> Dupont plug onto the pins -> board + plug in from the back, wires out through the lid's slot
--> lid.
+Assembly: horn on the servo -> shell's foot on the horn, 2 x M2 x 5 from above into the foot -> Dupont plug onto
+the pins -> board + plug in from the back, wires out through the lid's slot -> lid.
 """
 from __future__ import annotations
 
@@ -37,9 +38,19 @@ from ultrasonic_case import (HEADER_X, HOLES, LID_FIT, OUT_X, PIN_Z, TX_X, TX_Y,
 # assumed) stands 2.0 out of the nose opening and the transducers 10.0 out of the front
 Z_FRONT_IN = 0.0                    # front plate inside = board front
 Z_TOP = Z_FRONT_IN + C.FRONT_T      # 2.0
-# the case is thinner, so the servo shaft (horn centre) moves to the middle of its depth (board z = 0 was the
-# shaft in the box case): horn recess, screws, horn screw hole, screwdriver holes sit at z = SHAFT_Z
-SHAFT_Z = (Z_BACK + Z_TOP) / 2      # -2.1
+# rev 5 (user): the horn recess leaves the case for an L foot behind the lid (one piece with the shell, its
+# underside flush with the case bottom).  No counterbores (the MG90S screws' flange heads are bigger): the heads
+# sit on the foot top, the shaft SHAFT_BACK behind the case's back face so heads and screwdriver clear it.
+# The screwdriver holes in the head top and the recess / holes in the case bottom are gone (bottom wall solid).
+SHAFT_BACK = 10.0                   # servo shaft (horn centre) behind the back face
+SHAFT_Z = Z_BACK - SHAFT_BACK       # -16.2
+FOOT_GRIP = C.SCREW_GRIP            # 1.4 over the horn plate: an M2 x 5 tip ends 1.6 under the horn, as before
+Y_FOOT_TOP = C.Y_RECESS + FOOT_GRIP # foot top face; foot 3.3 thick
+FOOT_EDGE = 2.4                     # foot past the hub recess at the back
+FOOT_R = 4.0                        # foot's back corners, seen from above
+FOOT_CHAMFER = 1.5                  # 45 deg fill in the L's inside corner (stays under the lid's bottom edge)
+HORN_SCREW_HOLE = 7.0               # through the foot over the horn's own centre screw (flange head)
+SCREW_HEAD_D = 5.0                  # flange head of the horn screws (assumed; only for the picture)
 # the transducers' foot ring (D16.8 x 1.0) now sits inside the front plate: a D17.8 x 1.1 counterbore from inside
 COLLAR_POCKET = (C.COLLAR_D + 1.0, C.COLLAR_H + 0.1)
 
@@ -80,7 +91,7 @@ BROW = ((0.0, 3.5), (10.0, 14.0))   # one arm of the V, mirrored
 CHEVRONS = ((-7.0, 22.5), (0.0, 22.5), (7.0, 22.5), (-3.5, 18.5), (3.5, 18.5))
 CHEVRON = (2.0, 1.5)                # half width, rise of each arm
 TOES = (4.0, 5.5, 7.0)              # x of the toe grooves (mirrored)
-TOE_Y = (Y_BOT + 2.3, Y_BOT + 4.3)  # rev 4: above the horn recess (now near the front)
+TOE_Y = (Y_BOT + 2.3, Y_BOT + 4.3)  # near the bottom edge
 WING_DEPTH = 0.5                    # on the side faces (side wall 1.55 -> 1.05 left)
 WING_Z = -0.5                       # scallop centre, z (rev 4: thinner case; kept in front of the snap windows)
 WING_R = (1.4, 2.1)
@@ -145,6 +156,7 @@ def side_cuts(dy: float) -> list:
 def shell() -> bd.Part:
     body = bd.extrude(bd.Plane.XY.offset(Z_BACK) * outline(), amount=Z_TOP - Z_BACK)
     body -= rbox(-IN_X, IN_X, -IN_Y, Y_HOOD_IN, Z_BACK - 0.1, Z_FRONT_IN, 0.4 + CAV_GROW)
+    body += foot()
     tools = []
     for sx in (-1, 1):
         x = sx * TX_X
@@ -153,12 +165,9 @@ def shell() -> bd.Part:
         tools.append(bd.Pos(x, TX_Y, Z_TOP - C.TX_CHAMFER) *
                      bd.Cone(C.TX_HOLE / 2, C.TX_HOLE / 2 + C.TX_CHAMFER + 0.01, C.TX_CHAMFER + 0.01,
                              align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
-        x = sx * C.SCREW_R
-        tools.append(ycyl(C.SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1, x, SHAFT_Z))
-        tools.append(ycyl(C.SCREW_CB_D, C.Y_CB, -IN_Y + 0.1, x, SHAFT_Z))
-        tools.append(ycyl(C.DRIVER_D, Y_HOOD_IN - 0.1, Y_HEAD + 0.1, x, SHAFT_Z))   # screwdriver, top of the head
+        tools.append(ycyl(C.SCREW_D, Y_BOT - 0.1, Y_FOOT_TOP + 0.1, sx * C.SCREW_R, SHAFT_Z))   # horn screws
     tools += side_cuts(0.0) + side_cuts(SNAP2_DY)
-    tools.append(ycyl(C.HORN_SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1, 0.0, SHAFT_Z))
+    tools.append(ycyl(HORN_SCREW_HOLE, Y_BOT - 0.1, Y_FOOT_TOP + 0.1, 0.0, SHAFT_Z))
     xc, yc, ln, wd, _ = C.XTAL                                                 # nose: the crystal shows
     tools.append(bd.extrude(bd.Plane.XY.offset(Z_FRONT_IN - 0.1) * bd.Pos(xc, yc) *
                             bd.SlotCenterToCenter(ln - wd, wd + 2 * NOSE_CLEAR), amount=Z_TOP - Z_FRONT_IN + 0.2))
@@ -196,16 +205,35 @@ def lid() -> bd.Part:
     return body
 
 
+def foot() -> bd.Part:
+    """L foot behind the lid: a plate from the case bottom backwards, underside flush with Y_BOT, top at
+    Y_FOOT_TOP (below the lid's bottom edge, so the lid still goes in from the back), back corners rounded
+    FOOT_R, its bottom side edges rounded like the outline, a 45 deg fill in the inside corner."""
+    z0 = SHAFT_Z - (C.HORN_HUB_R + C.HORN_CLEAR) - FOOT_EDGE
+    plan = box(-OUT_X, OUT_X, Y_BOT, Y_FOOT_TOP, z0, Z_BACK + 0.5)
+    plan = bd.fillet(plan.edges().filter_by(bd.Axis.Y).group_by(bd.Axis.Z)[0], FOOT_R)
+    h = Y_FOOT_TOP + 5.0 - Y_BOT
+    sec = bd.Plane.XY.offset(z0 - 1.0) * bd.Pos(0, Y_BOT + h / 2) * bd.RectangleRounded(2 * OUT_X, h, OUTLINE_R)
+    f = plan & bd.extrude(sec, amount=Z_BACK + 2.0 - z0)
+    t, c = Y_FOOT_TOP, FOOT_CHAMFER
+    tri = bd.Plane.YZ * bd.Polygon((t - 0.01, Z_BACK + 0.3), (t + c, Z_BACK + 0.3), (t + c, Z_BACK),
+                                   (t - 0.01, Z_BACK - c - 0.01), align=None)
+    return f + bd.extrude(tri, amount=OUT_X - 0.01, both=True)
+
+
 def horn_recess() -> bd.Part:
     return bd.Pos(0, 0, SHAFT_Z) * C.horn_recess()
 
 
 def screws() -> list:
+    """2 horn screws (M2 x 5 self-tapping, flange head assumed D5) on the foot top; not printed."""
     out = []
-    for s_ in C.screws():
-        m = bd.Pos(0, 0, SHAFT_Z) * s_
-        m.label, m.color = s_.label, s_.color
-        out.append(m)
+    for sx in (-1, 1):
+        x = sx * C.SCREW_R
+        s = (ycyl(SCREW_HEAD_D, Y_FOOT_TOP, Y_FOOT_TOP + 1.3, x, SHAFT_Z)
+             + ycyl(2.0, Y_FOOT_TOP - 5.0, Y_FOOT_TOP + 0.01, x, SHAFT_Z))
+        s.label, s.color = "M2 x 5 screw", bd.Color("#707070")
+        out.append(s)
     return out
 
 

@@ -87,14 +87,30 @@ for x in xs:
     if vol(l, w) > 1e-4 or vol(s, w) > 1e-4:
         fail("wire exit blocked at x", x)
 print(f"   wire exit: slot y {O.WIRE_SLOT_Y0:.1f}..{O.Y_HOOD_IN - C.LID_FIT:.2f}, wires at y {yb:.2f}")
-# screws go in from the top of the head: a 3.8 head passes the hole and the hood down to its counterbore
+# rev 5: screws go in from above the L foot behind the lid: a flange head (D6.5 tested) and the screwdriver
+# above it are clear of the shell; the foot under the head is solid
 for sx in (-1, 1):
-    path = C.ycyl(3.8, C.Y_CB + 0.01, O.Y_HEAD + 2, sx * C.SCREW_R, O.SHAFT_Z)
+    path = C.ycyl(6.5, O.Y_FOOT_TOP + 0.01, O.Y_HEAD + 20, sx * C.SCREW_R, O.SHAFT_Z)
     v = vol(s, path)
-    print(f"   screw path {sx:+d}: overlap {v:.4f}, length {O.Y_HEAD - C.Y_CB:.1f}")
+    print(f"   screw / driver path {sx:+d} above the foot: overlap {v:.4f}")
     v > 1e-4 and fail("screw path blocked", sx)
-    if not ins(s, (sx * C.SCREW_R + 2.0, C.Y_CB - 0.3, O.SHAFT_Z)):
-        fail("no floor under the screw head", sx)
+    if not ins(s, (sx * C.SCREW_R + 2.0, O.Y_FOOT_TOP - 0.3, O.SHAFT_Z)):
+        fail("no foot under the screw head", sx)
+v = vol(s, C.ycyl(O.HORN_SCREW_HOLE - 0.4, C.Y_BOT - 1, O.Y_HEAD + 20, 0.0, O.SHAFT_Z))
+print(f"   horn centre screw: D{O.HORN_SCREW_HOLE} hole through the foot, open above: overlap {v:.4f}")
+v > 1e-4 and fail("horn centre screw hole")
+print(f"   screw axes {O.SHAFT_BACK} behind the back face; head D6.5 edge to the back face",
+      round(O.SHAFT_BACK - 3.25, 2))
+# the lid still slides in from straight behind (foot and corner fill stay under its bottom edge)
+hx = O.IN_X - C.LID_FIT
+lane = C.box(-hx, hx, -O.IN_Y + C.LID_FIT, O.Y_HOOD_IN - C.LID_FIT, C.Z_BACK - 40, C.Z_BACK - 0.01)
+v = vol(s, lane); print("   lid's path in from behind: shell", round(v, 4)); v > 1e-4 and fail("lid path blocked")
+# the case bottom is closed now (no recess, no holes)
+for x in (-C.SCREW_R, 0.0, C.SCREW_R):
+    if not ins(s, (x, C.Y_BOT + 0.5, (C.Z_BACK + O.Z_TOP) / 2)): fail("case bottom open at x", x)
+for x in (-C.SCREW_R, C.SCREW_R):
+    if not ins(s, (x, O.Y_HEAD - 0.5, -2.1)):                   # the old screwdriver holes are gone
+        fail("head top open at x", x)
 
 print("4. engraving and walls")
 for pt, name in (((C.TX_X + 10.1, C.TX_Y), "eye ring"), ((8.0, 3.5 + 8.4), "brow"),
@@ -114,11 +130,16 @@ for i in range(4):
     if ins(s, (x, C.HEADER_Y, O.Z_FRONT_IN + 0.05)) or ins(s, (x, C.HEADER_Y, O.Z_TOP - 0.05)):
         fail("solder slot not through at pin", i)
 print("   solder slot through the front plate:", w, "x", h)
-# horn recess walls in front of / behind the hub (the case is only 8.2 deep now)
+# horn recess in the foot: plate left over it, foot solid round it, flush bottoms
 hub = C.HORN_HUB_R + C.HORN_CLEAR
-print("   horn recess hub walls: front", round(O.Z_TOP - (O.SHAFT_Z + hub), 2), " back", round((O.SHAFT_Z - hub) - C.Z_BACK, 2))
-for z in (O.Z_TOP - 0.1, C.Z_BACK + 0.1):
+print("   foot: thickness", round(O.Y_FOOT_TOP - C.Y_BOT, 2), " over the horn plate", round(O.Y_FOOT_TOP - C.Y_RECESS, 2),
+      " length behind the back face", round(C.Z_BACK - (O.SHAFT_Z - hub - O.FOOT_EDGE), 2))
+for z in (O.SHAFT_Z - hub - 0.5, O.SHAFT_Z + hub + 0.5):
     if not ins(s, (0.0, C.Y_BOT + 1.0, z)): fail("horn recess breaks out at z", z)
+if ins(s, (6.0, C.Y_BOT + 0.5, O.SHAFT_Z)) or not ins(s, (6.0, C.Y_RECESS + 0.3, O.SHAFT_Z)):
+    fail("recess depth")
+if not ins(s, (0.0, C.Y_BOT + 0.05, C.Z_BACK - 1.0)) or ins(s, (0.0, C.Y_BOT - 0.05, C.Z_BACK - 1.0)):
+    fail("foot underside not flush with the case bottom")
 print("   pocket: board edge to wall", round(O.IN_X - C.BOARD_W / 2, 3), round(O.IN_Y - C.BOARD_H / 2, 3))
 print("   front plate under the engraving", round(O.Z_TOP - O.ENGRAVE - O.Z_FRONT_IN, 2))
 for sx in (-1, 1):

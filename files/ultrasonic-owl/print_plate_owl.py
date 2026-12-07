@@ -9,7 +9,7 @@ Rev 3 (user's request 2026-12-07): supports set in Bambu Studio instead of the m
                        Studio folder, on top of 0.16mm High Quality): tree hybrid, 35 deg, interface in filament 5,
                        top Z distance 0
   where                support_type tree(manual): supports only on painted faces; the overhanging faces of the
-                       horn recess (the slot in the bottom face, its upper side when printed face down) are painted
+                       horn recess (in the L foot behind the lid, rev 5; its upper side when printed face down) are painted
                        "enforce" (triangle attribute paint_supports="4"); snap windows, screw holes, wire slot
                        get none.
 Meshing + T-junction repair as before; project writing adapted from ../../ujoint_diff/src/print_all.py.
