@@ -11,6 +11,7 @@ Owl details (user's choice: box case + owl details, engraved, front face flat so
   forehead    small engraved chevrons (feathers);  feet: 3 toe grooves each at the bottom edge
   wings       3 engraved feather scallops on each side face
 Rev 1-5 had a head hood (the box went up round the housing, wires out of a slot in a tall lid, 2 snap pairs).
+Rev 7 (user): the head 3 mm thick (grown to the back), the solder slot a blind pocket again.
 Rev 6 (user): the box is as tall as the box case again (board only, one snap pair, top-wall notch for the pins as
 the box case); only the front plate goes on up as a flat owl head, lower than the hood (Y_HEAD), covering the pins
 and the housing's lower part from the front.
@@ -69,6 +70,9 @@ IN_X, IN_Y = C.IN_X + CAV_GROW, C.IN_Y + CAV_GROW
 # owl's head, a little lower than the hood was (user: "lower"): over the pins and the housing's lower part
 Y_BOX_TOP = IN_Y + C.WALL           # box top outer face (box case: 11.9)
 Y_HEAD = 18.0                       # head top edge (pins end at 15.8, housing 9.8..23.8)
+# rev 7 (user): the head (above the box) 3 mm thick, grown to the back so the front stays one plane; behind the
+# Dupont housing (the pin notch's width) it stays 2 mm, so the housing keeps its +-1 mm room
+HEAD_T = 3.0
 # --- ear tufts: hull of an apex circle and two base circles (x > 0 side) ---
 # rev 2 (user: rounder): apex R2.6 instead of R1.2, the valley where a tuft meets the head top rounded R2.5
 TUFT_APEX = (OUT_X - 1.9, Y_HEAD + 6.0, 2.6)     # outer edge 0.7 past the side face: leans out a little
@@ -82,8 +86,9 @@ EYE_RING = (9.7, 10.5)              # around the D17 holes (chamfer edge at 9.1)
 # rev 3 (user): the crystal shows through the front plate as the nose (the engraved beak is gone)
 NOSE_CLEAR = 0.3                    # opening = crystal outline (rounded ends) + 0.3 a side
 # rev 3 (user): blind pocket in the front plate's inside over the header's 4 solder joints on the board front
-SOLDER_POCKET = (12.2, 3.0)         # x, y size centred on the pin row; rev 4: through the plate (the plate now
-                                    # lies on the board front)
+SOLDER_POCKET = (12.2, 3.0)         # x, y size centred on the pin row; rev 4-6: through the plate
+SOLDER_DEPTH = 1.0                  # rev 7 (user): a blind pocket again, 1.0 deep from the inside (1.0 left;
+                                    # 0.4 under the brow groove)
 BROW = ((0.0, 3.5), (10.0, 14.0))   # one arm of the V, mirrored
 CHEVRONS = ((-6.0, 14.6), (0.0, 15.0), (6.0, 14.6))   # rev 6: one row on the lower head
 CHEVRON = (2.0, 1.5)                # half width, rise of each arm
@@ -154,6 +159,12 @@ def shell() -> bd.Part:
     face = bd.Plane.XY.offset(Z_BACK) * outline()
     body = bd.extrude(face, amount=Z_TOP - Z_BACK) & box(-OUT_X - 2, OUT_X + 2, Y_BOT - 1, Y_BOX_TOP, Z_BACK - 1, Z_TOP + 1)
     body += bd.Pos(0, 0, Z_FRONT_IN - Z_BACK) * bd.extrude(face, amount=Z_TOP - Z_FRONT_IN)    # flat owl head
+    z_head = Z_TOP - HEAD_T                                                    # head grown to the back
+    back = (bd.Pos(0, 0, z_head - Z_BACK) * bd.extrude(face, amount=Z_FRONT_IN - z_head + 0.01)
+            & box(-OUT_X - 5, OUT_X + 5, Y_BOX_TOP - 0.01, Y_HEAD + 20, z_head - 1, Z_FRONT_IN + 1))
+    back -= box(HEADER_X - C.DUPONT_W / 2, HEADER_X + C.DUPONT_W / 2, Y_BOX_TOP - 1, Y_HEAD + 20,
+                z_head - 1, Z_FRONT_IN + 0.02)
+    body += back
     body -= rbox(-IN_X, IN_X, -IN_Y, IN_Y, Z_BACK - 0.1, Z_FRONT_IN, 0.4 + CAV_GROW)
     # top-wall notch for the header pins (as the box case), open to the back, up to the front plate
     body -= box(HEADER_X - C.DUPONT_W / 2, HEADER_X + C.DUPONT_W / 2, IN_Y - 0.1, Y_BOX_TOP + 0.1, Z_BACK - 0.1, Z_FRONT_IN)
@@ -174,7 +185,7 @@ def shell() -> bd.Part:
                             bd.SlotCenterToCenter(ln - wd, wd + 2 * NOSE_CLEAR), amount=Z_TOP - Z_FRONT_IN + 0.2))
     w, h = SOLDER_POCKET                                                       # header solder joints
     tools.append(box(HEADER_X - w / 2, HEADER_X + w / 2, C.HEADER_Y - h / 2, C.HEADER_Y + h / 2,
-                     Z_FRONT_IN - 0.1, Z_TOP + 0.1))
+                     Z_FRONT_IN - 0.1, Z_FRONT_IN + SOLDER_DEPTH))
     tools.append(horn_recess())
     tools.append(bd.extrude(bd.Plane.XY.offset(Z_TOP - ENGRAVE) * front_art(), amount=ENGRAVE + 0.1))
     tools.append(wings())

@@ -79,12 +79,15 @@ for x in (C.HEADER_X - 4, C.HEADER_X, C.HEADER_X + 4):
     for y in (O.Y_PLUG0 + 1, O.Y_PLUG0 + C.PIN_OUT, O.Y_HEAD - 0.5):
         if not ins(s, (x, y, O.Z_TOP - 1.0)):
             fail("front plate open in front of the plug at", x, y)
-# rev 6: no hood: above the box only the front plate (nothing behind its inner face)
+# rev 6/7: no hood: above the box only the flat head, HEAD_T thick, 2 mm behind the housing
+zh = O.Z_TOP - O.HEAD_T
 for y in (O.Y_BOX_TOP + 0.5, O.Y_HEAD - 0.5):
-    if ins(s, (10.0, y, O.Z_FRONT_IN - 0.3)) or not ins(s, (10.0, y, O.Z_FRONT_IN + 0.3)):
-        fail("head not a flat plate at y", y)
+    if ins(s, (10.0, y, zh - 0.1)) or not ins(s, (10.0, y, zh + 0.1)):
+        fail("head not HEAD_T thick at y", y)
+    if ins(s, (C.HEADER_X, y, O.Z_FRONT_IN - 0.1)) or not ins(s, (C.HEADER_X, y, O.Z_FRONT_IN + 0.1)):
+        fail("head not 2 mm behind the housing at y", y)
 print(f"   flat head: box top {O.Y_BOX_TOP:.2f}, head top {O.Y_HEAD}, pins end {C.BOARD_H / 2 + C.PIN_OUT}, "
-      f"housing {O.Y_PLUG0}..{O.Y_PLUG1}")
+      f"housing {O.Y_PLUG0}..{O.Y_PLUG1}; head {O.HEAD_T} thick, 2.0 behind the housing")
 # rev 5: screws go in from above the L foot behind the lid: a flange head (D6.5 tested) and the screwdriver
 # above it are clear of the shell; the foot under the head is solid
 for sx in (-1, 1):
@@ -122,9 +125,10 @@ print("   nose: crystal to the opening edge", round(s.distance_to([ch for ch in 
 w, h = O.SOLDER_POCKET
 for i in range(4):
     x = C.HEADER_X + (i - 1.5) * 2.54
-    if ins(s, (x, C.HEADER_Y, O.Z_FRONT_IN + 0.05)) or ins(s, (x, C.HEADER_Y, O.Z_TOP - 0.05)):
-        fail("solder slot not through at pin", i)
-print("   solder slot through the front plate:", w, "x", h)
+    if ins(s, (x, C.HEADER_Y, O.Z_FRONT_IN + O.SOLDER_DEPTH - 0.05)) or             not ins(s, (x, C.HEADER_Y, O.Z_FRONT_IN + O.SOLDER_DEPTH + 0.05)) or not ins(s, (x, C.HEADER_Y, O.Z_TOP - 0.05)):
+        fail("solder pocket depth at pin", i)
+print("   solder blind pocket", w, "x", h, "x", O.SOLDER_DEPTH, "; plate left", round(O.Z_TOP - O.Z_FRONT_IN - O.SOLDER_DEPTH, 2),
+      ", under the brow groove", round(O.Z_TOP - O.ENGRAVE - O.Z_FRONT_IN - O.SOLDER_DEPTH, 2))
 # horn recess in the foot: plate left over it, foot solid round it, flush bottoms
 hub = C.HORN_HUB_R + C.HORN_CLEAR
 print("   foot: thickness", round(O.Y_FOOT_TOP - C.Y_BOT, 2), " over the horn plate", round(O.Y_FOOT_TOP - C.Y_RECESS, 2),
