@@ -4,9 +4,13 @@ oled_2.jpg (front), about 53 px/mm, and typical values for this module where the
 
 Two printed parts, no hardware:
   shell  front plate with the display window, walls all round; the board sits on 4 posts at its mounting holes,
-         pegs on the posts go through the holes and locate it
-  lid    plate that presses into the shell's back opening; 4 posts clamp the board from behind (the pegs' tips go
-         into them), a slot lets a 4-pin Dupont plug onto the header pins (straight, out of the back)
+         2 rounded-rect pegs (diagonal corners) go through the slotted holes and locate it; a pry notch in each
+         side wall at the back edge
+  lid    plate that presses into the shell's back opening (lead-in chamfer); 2 posts at the other diagonal clamp
+         the board from behind, a slot lets a 4-pin Dupont plug onto the header pins (straight, out of the back)
+
+Rev 2 (2026-12-07, after the first print): case 1 mm shallower (header plastic about level with the back),
+1.5 mm round pegs on all 4 posts broke -> 2 stronger 2.8 x 1.5 pegs, lid no longer has to find the pegs, pry notches.
 
 Coordinates: x across the board (centre 0), y up (+y = the header edge), z = 0 on the PCB's front face, front up.
 Board position from its top-left corner as in the front photo: board_xy(xb, yb).
@@ -33,20 +37,24 @@ WALL = 1.6
 FRONT_T = 1.2                              # front plate
 GLASS_GAP = 0.2                            # glass to the front plate
 POST_D = 3.0                               # front posts on the hole pads (clear of the glass)
-PEG_D, PEG_L = 1.5, 2.2                    # through the 1.9 wide slots, into the lid posts
-BACK_ROOM = HEADER_BACK + 0.3              # behind the board: header plastic + clearance
+PEG_HOLES = (0, 3)                         # 2 pegs at diagonal corners (top-left, bottom-right)
+PEG_POST = (3.8, 2.4, 0.8)                 # under a peg: rounded-rect post w, h, corner r (on the pad)
+PEG = (2.8, 1.5, 0.5)                      # peg w, h, corner r: fills the 3.4 x 1.9 slot with 0.3 / 0.2 a side
+PEG_L, PEG_TIP = PCB_T + 0.5, 0.3          # through the board + 0.5; chamfered tip
+BACK_ROOM = 1.8                            # behind the board (rev 2: 1 mm less, header plastic reaches the lid face)
 LID_T = 1.2
 LID_FIT = 0.08                             # lid to shell opening, each side (press fit)
-LID_POST_D = 3.4
-PEG_HOLE = 1.8
-DUPONT = (11.2, 3.4)                       # slot for a 4-pin Dupont housing (10.2 x 2.5)
+LID_LEADIN = 0.4                           # chamfer round the lid's leading edge
+LID_POST_D = 3.4                           # lid posts at the 2 corners without pegs
+DUPONT = (11.2, 3.4)                       # slot for a 4-pin Dupont housing (10.2 x 2.5); header plastic sits in it
+PRY = (6.0, 0.8)                           # notch in both side walls: length along y, gap above the lid's inner face
 WIN_CHAMFER = 0.8
 FPC_RELIEF = 1.0                           # extra room in the bottom wall for the flex fold
 
 Z_FRONT_IN = GLASS_T + GLASS_GAP           # 1.7: front plate inner face
 Z_TOP = Z_FRONT_IN + FRONT_T               # 2.9
-Z_LID_IN = -PCB_T - BACK_ROOM              # -4.0
-Z_BACK = Z_LID_IN - LID_T                  # -5.2
+Z_LID_IN = -PCB_T - BACK_ROOM              # -3.0
+Z_BACK = Z_LID_IN - LID_T                  # -4.2 (header plastic ends at -3.7)
 IN_X = BOARD_W / 2 + CLEAR                 # inner half sizes
 IN_Y = BOARD_H / 2 + CLEAR
 OUT_X, OUT_Y = IN_X + WALL, IN_Y + WALL
@@ -64,9 +72,23 @@ def cyl(d, z0, z1, x=0.0, y=0.0) -> bd.Part:
     return bd.Pos(x, y, (z0 + z1) / 2) * bd.Cylinder(d / 2, z1 - z0)
 
 
-def rbox(hx, hy, z0, z1, r) -> bd.Part:
-    b = box(-hx, hx, -hy, hy, z0, z1)
+def rbox(hx, hy, z0, z1, r, x=0.0, y=0.0) -> bd.Part:
+    b = box(x - hx, x + hx, y - hy, y + hy, z0, z1)
     return bd.fillet(b.edges().filter_by(bd.Axis.Z), r)
+
+
+def rrect_loft(x, y, z0, w0, h0, r0, z1, w1, h1, r1) -> bd.Part:
+    """Rounded rectangle at z0 lofted to another at z1 (chamfers, lead-ins)."""
+    return bd.loft([bd.Plane.XY.offset(z0) * bd.Pos(x, y) * bd.RectangleRounded(w0, h0, r0),
+                    bd.Plane.XY.offset(z1) * bd.Pos(x, y) * bd.RectangleRounded(w1, h1, r1)])
+
+
+def peg(x, y) -> bd.Part:
+    """Rounded-rect peg below the board's front face (z = 0), tip chamfered."""
+    w, h, r = PEG
+    t = PEG_TIP
+    body = rbox(w / 2, h / 2, -PEG_L + t, 0.01, r, x, y)
+    return body + rrect_loft(x, y, -PEG_L + t + 0.01, w, h, r, -PEG_L, w - 2 * t, h - 2 * t, r - t)
 
 
 def window() -> bd.Part:
@@ -81,25 +103,34 @@ def window() -> bd.Part:
 
 def shell() -> bd.Part:
     body = rbox(OUT_X, OUT_Y, Z_BACK, Z_TOP, 1.5) - rbox(IN_X, IN_Y, Z_BACK - 0.1, Z_FRONT_IN, 0.4)
-    for xb, yb in HOLES:
+    for i, (xb, yb) in enumerate(HOLES):
         x, y = board_xy(xb, yb)
-        body += cyl(POST_D, 0.0, Z_FRONT_IN + 0.01, x, y) + cyl(PEG_D, -PEG_L, 0.01, x, y)
+        if i in PEG_HOLES:
+            w, h, r = PEG_POST
+            body += rbox(w / 2, h / 2, 0.0, Z_FRONT_IN + 0.01, r, x, y) + peg(x, y)
+        else:
+            body += cyl(POST_D, 0.0, Z_FRONT_IN + 0.01, x, y)
     xa, _ = board_xy(FPC[0], 0)
     xc, _ = board_xy(FPC[1], 0)
     tools = [window(), box(xa, xc, -IN_Y - FPC_RELIEF, -IN_Y + 0.1, -PCB_T - 1.0, Z_FRONT_IN)]
+    for sx in (-1, 1):                                                       # pry notches, both sides
+        x0, x1 = sorted((sx * (IN_X - 0.1), sx * (OUT_X + 0.1)))
+        tools.append(box(x0, x1, -PRY[0] / 2, PRY[0] / 2,
+                         Z_BACK - 0.1, Z_LID_IN + PRY[1]))
     part = body - bd.Compound(tools)
     part.label = "oled_shell"
     return part
 
 
 def lid() -> bd.Part:
-    hx, hy = IN_X - LID_FIT, IN_Y - LID_FIT
-    body = rbox(hx, hy, Z_BACK, Z_LID_IN, 0.4 - LID_FIT)
+    hx, hy, r, c = IN_X - LID_FIT, IN_Y - LID_FIT, 0.4 - LID_FIT, LID_LEADIN
+    body = rbox(hx, hy, Z_BACK, Z_LID_IN - c, r)
+    body += rrect_loft(0, 0, Z_LID_IN - c - 0.01, 2 * hx, 2 * hy, r, Z_LID_IN, 2 * (hx - c), 2 * (hy - c), 0.1)
     tools = []
-    for xb, yb in HOLES:
-        x, y = board_xy(xb, yb)
-        body += cyl(LID_POST_D, Z_LID_IN - 0.01, -PCB_T, x, y)
-        tools.append(cyl(PEG_HOLE, -PEG_L - 0.4, -PCB_T + 0.1, x, y))     # peg tip + 0.4
+    for i, (xb, yb) in enumerate(HOLES):
+        if i not in PEG_HOLES:                                               # the other diagonal
+            x, y = board_xy(xb, yb)
+            body += cyl(LID_POST_D, Z_LID_IN - 0.01, -PCB_T, x, y)
     xh, yh = board_xy(HEADER_XB, HEADER_YB)
     tools.append(box(xh - DUPONT[0] / 2, xh + DUPONT[0] / 2, yh - DUPONT[1] / 2, yh + DUPONT[1] / 2, Z_BACK - 0.1, Z_LID_IN + 0.1))
     part = body - bd.Compound(tools)

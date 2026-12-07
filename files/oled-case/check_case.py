@@ -16,12 +16,25 @@ for c in mod.children:
         if r is not None and r.volume > 1e-4:
             ok = False; print("  OVERLAP", c.label, "/", n, round(r.volume, 4))
 ins = lambda p, pt: p.is_inside(bd.Vector(*pt))
-# board clamped: shell posts touch its front, lid posts touch its back, at every hole
-for xb, yb in C.HOLES:
+# board clamped: shell posts touch its front at every hole, lid posts touch its back at the non-peg corners
+for i, (xb, yb) in enumerate(C.HOLES):
     x, y = C.board_xy(xb, yb)
-    r = C.POST_D / 2 - 0.2
-    if not ins(s, (x + r, y, 0.05)) or not ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)):
-        ok = False; print("  board not clamped at", xb, yb)
+    if not ins(s, (x + 1.3, y, 0.05)):
+        ok = False; print("  no front post at", xb, yb)
+    if i in C.PEG_HOLES:
+        # peg inside the slot (3.4 x 1.9) with clearance, reaching past the board's back
+        for dx, dy in ((1.7, 0), (-1.7, 0), (0, 0.95), (0, -0.95)):
+            if ins(s, (x + dx, y + dy, -0.6)): ok = False; print("  peg touches slot wall", xb, yb, dx, dy)
+        if not ins(s, (x, y, -C.PCB_T - 0.2)): ok = False; print("  peg too short", xb, yb)
+        if ins(l, (x, y, C.Z_LID_IN + 0.1)) and C.Z_LID_IN + 0.1 > -C.PEG_L: ok = False
+    elif not ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)):
+        ok = False; print("  no lid post at", xb, yb)
+# pry notches: open at the lid's edge, from the back face to PRY gap above the lid's inner face
+for sx in (-1, 1):
+    for z in (C.Z_BACK + 0.05, C.Z_LID_IN + C.PRY[1] - 0.05):
+        if ins(s, (sx * (C.IN_X + C.WALL / 2), 0, z)): ok = False; print("  pry notch closed", sx, z)
+    if not ins(s, (sx * (C.IN_X + C.WALL / 2), 0, C.Z_LID_IN + C.PRY[1] + 0.1)): ok = False; print("  notch too deep", sx)
+print("peg tip z", -C.PEG_L, "lid inner face", C.Z_LID_IN, "header back", -C.PCB_T - C.HEADER_BACK, "lid outer", C.Z_BACK)
 # window open over the whole dark area, glass behind the plate
 xc, yc = C.board_xy(C.VIEW[0], C.VIEW[1])
 for fx in (-0.48, 0, 0.48):
