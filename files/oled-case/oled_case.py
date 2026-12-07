@@ -9,6 +9,7 @@ Two printed parts, no hardware:
   lid    plate that presses into the shell's back opening (lead-in chamfer); 2 posts at the other diagonal clamp
          the board from behind, a slot lets a 4-pin Dupont plug onto the header pins (straight, out of the back)
 
+Rev 5: the lid's other diagonal gets rounded-rect posts with 2.7 x 1.4 pegs that go up into the board's slots.
 Rev 4: lid posts 0.2 shorter, Dupont slot 1 mm taller; ridges were too loose -> a flexible arm with a hook on each
 side of the lid snaps into a closed window in each side wall (push the hooks in through the windows to open).
 Rev 3: lid posts at all 4 corners (2 on the board back, 2 on the peg tips); press fit was too loose ->
@@ -50,6 +51,9 @@ LID_T = 1.2
 LID_FIT = 0.08                             # lid to shell opening, each side (press fit)
 LID_LEADIN = 0.4                           # chamfer round the lid's leading edge
 LID_POST_D = 3.4                           # lid posts at all 4 corners: on the board back, or on the peg tips
+LID_PEG_POST = (3.6, 2.2, 0.7)             # rev 5: lid posts at the non-peg corners, rounded rect like the shell's, a bit smaller
+LID_PEG = (2.7, 1.4, 0.5)                  # lid pegs up into those slots from behind (shell peg 2.8 x 1.5), tip chamfered
+LID_PEG_TOP = -0.2                         # peg tip stays 0.2 under the board front (shell front post sits there)
 POST_GAP = 0.2                             # rev 4: lid posts 0.2 short of the board back / peg tips
 # rev 4 snap: a cantilever arm cut into each side of the lid (in-plane, bends inward into its slot) carries a hook
 # that springs into a closed window in the shell's side wall.  Arm root ARM_Y0, free end ARM_Y1 (same on both sides).
@@ -143,8 +147,16 @@ def lid() -> bd.Part:
     tools = []
     for i, (xb, yb) in enumerate(HOLES):
         x, y = board_xy(xb, yb)
-        top = (-PEG_L if i in PEG_HOLES else -PCB_T) - POST_GAP             # peg tip / board back, less the gap
-        body += cyl(LID_POST_D, Z_LID_IN - 0.01, top, x, y)
+        if i in PEG_HOLES:                                                   # round post, short of the shell peg tip
+            body += cyl(LID_POST_D, Z_LID_IN - 0.01, -PEG_L - POST_GAP, x, y)
+        else:                                                                # rounded-rect post + peg into the slot
+            w, h, r = LID_PEG_POST
+            top = -PCB_T - POST_GAP
+            body += rbox(w / 2, h / 2, Z_LID_IN - 0.01, top, r, x, y)
+            w, h, r = LID_PEG
+            t = PEG_TIP
+            body += rbox(w / 2, h / 2, top - 0.01, LID_PEG_TOP - t, r, x, y)
+            body += rrect_loft(x, y, LID_PEG_TOP - t - 0.01, w, h, r, LID_PEG_TOP, w - 2 * t, h - 2 * t, r - t)
     arm_cut = (box(hx - ARM_W - ARM_SLOT, hx - ARM_W, ARM_Y0, ARM_Y1 + ARM_SLOT, Z_BACK - 0.1, Z_LID_IN + 0.1)
                + box(hx - ARM_W - ARM_SLOT, hx + 0.1, ARM_Y1, ARM_Y1 + ARM_SLOT, Z_BACK - 0.1, Z_LID_IN + 0.1))
     z0, z1, z2 = HOOK_Z

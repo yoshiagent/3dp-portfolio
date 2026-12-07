@@ -30,7 +30,13 @@ for i, (xb, yb) in enumerate(C.HOLES):
         if not ins(l, (x, y, t - 0.05)) or ins(l, (x, y, t + 0.05)):
             ok = False; print("  lid post not POST_GAP short of the peg tip", xb, yb)
         if ins(l, (x + C.LID_POST_D / 2 - 0.2, y, -C.PCB_T - 0.05)): ok = False; print("  lid post hits board", xb, yb)
-    elif not ins(l, (x + 1.0, y, -C.PCB_T - C.POST_GAP - 0.05)) or ins(l, (x + 1.0, y, -C.PCB_T - C.POST_GAP + 0.05)):
+    else:
+        # lid peg inside the slot with clearance, from behind, stopping LID_PEG_TOP under the front
+        for dx, dy in ((1.7, 0), (-1.7, 0), (0, 0.95), (0, -0.95)):
+            if ins(l, (x + dx, y + dy, -0.6)): ok = False; print("  lid peg touches slot wall", xb, yb, dx, dy)
+        if not ins(l, (x, y, C.LID_PEG_TOP - 0.05)) or ins(l, (x, y, C.LID_PEG_TOP + 0.05)):
+            ok = False; print("  lid peg tip wrong", xb, yb)
+    if i not in C.PEG_HOLES and (not ins(l, (x + 1.6, y, -C.PCB_T - C.POST_GAP - 0.05)) or ins(l, (x + 1.6, y, -C.PCB_T - C.POST_GAP + 0.05))):
         ok = False; print("  no lid post at", xb, yb)
 # pry notches: open at the lid's edge, from the back face to PRY gap above the lid's inner face
 for sx in (-1, 1):
