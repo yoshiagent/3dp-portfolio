@@ -1,25 +1,26 @@
 """Owl-shaped version of the HC-SR04 servo case (user's request 2026-12-07): the two transducers are the eyes,
-a head hood on top covers the header pins and the plugged-in Dupont housing, the wires leave through a slot in
-the lid at the back of the head.  Everything else (board location, horn recess, M2 screws, snap) is the box case
+the front plate grows up into the owl's head and ear tufts, hiding the header pins and the plugged-in Dupont
+housing from the front.  Everything else (board location, horn recess, M2 screws, snap) is the box case
 in ultrasonic_case.py, whose constants and helpers are reused here; that file is left unchanged.
 
 Owl details (user's choice: box case + owl details, engraved, front face flat so it still prints face down):
-  ear tufts   two rounded points standing up from the top corners (outline, full depth)
+  ear tufts   two rounded points standing up from the head's top corners (front plate only, rev 6)
   eyes        an engraved ring round each transducer hole (facial discs)
   nose        the crystal shows through an opening between the eyes (rev 3; rev 1-2 had an engraved beak),
               brows: an engraved V above it
   forehead    small engraved chevrons (feathers);  feet: 3 toe grooves each at the bottom edge
   wings       3 engraved feather scallops on each side face
-Head hood: the pocket goes up past the board's top edge to Y_HOOD_IN, room for the 4-pin housing on the pins
-(DUPONT_L long, assumed 14) and the wires' bend to the back; the lid is as tall as the pocket, its top edge has
-the wire slot.  A second snap pair holds the lid's upper half.
+Rev 1-5 had a head hood (the box went up round the housing, wires out of a slot in a tall lid, 2 snap pairs).
+Rev 6 (user): the box is as tall as the box case again (board only, one snap pair, top-wall notch for the pins as
+the box case); only the front plate goes on up as a flat owl head, lower than the hood (Y_HEAD), covering the pins
+and the housing's lower part from the front.
 Rev 4: no front posts, the front plate's inside lies on the board front, so the crystal stands out of the nose
 and the solder slot goes through; the case is 8.2 deep.
 Rev 5: the horn recess is in an L foot behind the lid (side view: an L), shaft SHAFT_BACK behind the back face;
 screw heads sit on the foot top (no counterbores), no screwdriver holes in the head.
 Printing: supports are set in the Bambu project (print_plate_owl.py), painted on the horn recess only.
 Assembly: horn on the servo -> shell's foot on the horn, 2 x M2 x 5 from above into the foot -> Dupont plug onto
-the pins -> board + plug in from the back, wires out through the lid's slot -> lid.
+the pins (or after) -> board in from the back, pins through the top-wall notch -> lid.
 """
 from __future__ import annotations
 
@@ -54,24 +55,20 @@ SCREW_HEAD_D = 5.0                  # flange head of the horn screws (assumed; o
 # the transducers' foot ring (D16.8 x 1.0) now sits inside the front plate: a D17.8 x 1.1 counterbore from inside
 COLLAR_POCKET = (C.COLLAR_D + 1.0, C.COLLAR_H + 0.1)
 
-# --- head hood ---
+# --- Dupont plug on the pins (not printed) ---
 DUPONT_L = 14.0                     # 4-pin female housing length on the pins (assumed; measure)
 DUPONT_T = 2.54
 WIRE_D = 1.4                        # jumper wire (assumed)
-HOOD_ROOM = 4.0                     # above the housing: the wires bend to the back
 Y_PLUG0 = C.BOARD_H / 2             # housing sits on the header plastic at the board's top edge
 Y_PLUG1 = Y_PLUG0 + DUPONT_L
 # rev 3 (user): the pocket 0.05 bigger all round (board edge to wall 0.5 -> 0.55); outside unchanged, the lid
 # grows with the pocket (same LID_FIT)
 CAV_GROW = 0.05
 IN_X, IN_Y = C.IN_X + CAV_GROW, C.IN_Y + CAV_GROW
-Y_HOOD_IN = Y_PLUG1 + HOOD_ROOM + CAV_GROW      # pocket top
-Y_HEAD = Y_PLUG1 + HOOD_ROOM + C.WALL           # head top outer face
-WIRE_SLOT_Y0 = Y_PLUG1 - 1.3        # slot in the lid's top edge, up to the lid's top
-WIRE_SLOT_W = C.DUPONT_W
-PLUG_POCKET = 0.6                   # lid's inner face set back over the housing (pin line +-1 mm)
-# --- second snap pair for the lid's upper half (same arm / hook / window, moved up) ---
-SNAP2_DY = 19.0
+# rev 6 (user): box as tall as the box case; above it only the front plate (Z_FRONT_IN..Z_TOP) goes on up as the
+# owl's head, a little lower than the hood was (user: "lower"): over the pins and the housing's lower part
+Y_BOX_TOP = IN_Y + C.WALL           # box top outer face (box case: 11.9)
+Y_HEAD = 18.0                       # head top edge (pins end at 15.8, housing 9.8..23.8)
 # --- ear tufts: hull of an apex circle and two base circles (x > 0 side) ---
 # rev 2 (user: rounder): apex R2.6 instead of R1.2, the valley where a tuft meets the head top rounded R2.5
 TUFT_APEX = (OUT_X - 1.9, Y_HEAD + 6.0, 2.6)     # outer edge 0.7 past the side face: leans out a little
@@ -88,7 +85,7 @@ NOSE_CLEAR = 0.3                    # opening = crystal outline (rounded ends) +
 SOLDER_POCKET = (12.2, 3.0)         # x, y size centred on the pin row; rev 4: through the plate (the plate now
                                     # lies on the board front)
 BROW = ((0.0, 3.5), (10.0, 14.0))   # one arm of the V, mirrored
-CHEVRONS = ((-7.0, 22.5), (0.0, 22.5), (7.0, 22.5), (-3.5, 18.5), (3.5, 18.5))
+CHEVRONS = ((-6.0, 14.6), (0.0, 15.0), (6.0, 14.6))   # rev 6: one row on the lower head
 CHEVRON = (2.0, 1.5)                # half width, rise of each arm
 TOES = (4.0, 5.5, 7.0)              # x of the toe grooves (mirrored)
 TOE_Y = (Y_BOT + 2.3, Y_BOT + 4.3)  # near the bottom edge
@@ -154,8 +151,12 @@ def side_cuts(dy: float) -> list:
 
 
 def shell() -> bd.Part:
-    body = bd.extrude(bd.Plane.XY.offset(Z_BACK) * outline(), amount=Z_TOP - Z_BACK)
-    body -= rbox(-IN_X, IN_X, -IN_Y, Y_HOOD_IN, Z_BACK - 0.1, Z_FRONT_IN, 0.4 + CAV_GROW)
+    face = bd.Plane.XY.offset(Z_BACK) * outline()
+    body = bd.extrude(face, amount=Z_TOP - Z_BACK) & box(-OUT_X - 2, OUT_X + 2, Y_BOT - 1, Y_BOX_TOP, Z_BACK - 1, Z_TOP + 1)
+    body += bd.Pos(0, 0, Z_FRONT_IN - Z_BACK) * bd.extrude(face, amount=Z_TOP - Z_FRONT_IN)    # flat owl head
+    body -= rbox(-IN_X, IN_X, -IN_Y, IN_Y, Z_BACK - 0.1, Z_FRONT_IN, 0.4 + CAV_GROW)
+    # top-wall notch for the header pins (as the box case), open to the back, up to the front plate
+    body -= box(HEADER_X - C.DUPONT_W / 2, HEADER_X + C.DUPONT_W / 2, IN_Y - 0.1, Y_BOX_TOP + 0.1, Z_BACK - 0.1, Z_FRONT_IN)
     body += foot()
     tools = []
     for sx in (-1, 1):
@@ -166,7 +167,7 @@ def shell() -> bd.Part:
                      bd.Cone(C.TX_HOLE / 2, C.TX_HOLE / 2 + C.TX_CHAMFER + 0.01, C.TX_CHAMFER + 0.01,
                              align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
         tools.append(ycyl(C.SCREW_D, Y_BOT - 0.1, Y_FOOT_TOP + 0.1, sx * C.SCREW_R, SHAFT_Z))   # horn screws
-    tools += side_cuts(0.0) + side_cuts(SNAP2_DY)
+    tools += side_cuts(0.0)
     tools.append(ycyl(HORN_SCREW_HOLE, Y_BOT - 0.1, Y_FOOT_TOP + 0.1, 0.0, SHAFT_Z))
     xc, yc, ln, wd, _ = C.XTAL                                                 # nose: the crystal shows
     tools.append(bd.extrude(bd.Plane.XY.offset(Z_FRONT_IN - 0.1) * bd.Pos(xc, yc) *
@@ -184,7 +185,7 @@ def shell() -> bd.Part:
 
 def lid() -> bd.Part:
     hx, r, c = IN_X - LID_FIT, 0.4 + CAV_GROW - LID_FIT, C.LID_LEADIN
-    y0, y1 = -IN_Y + LID_FIT, Y_HOOD_IN - LID_FIT
+    y0, y1 = -IN_Y + LID_FIT, IN_Y - LID_FIT
     body = rbox(-hx, hx, y0, y1, Z_BACK, Z_LID_IN - c, r)
     body += rrect_loft(-hx, hx, y0, y1, Z_LID_IN - c - 0.01, c, Z_LID_IN, r)
     for x, y in HOLES:
@@ -195,12 +196,11 @@ def lid() -> bd.Part:
     tip = bd.extrude(bd.Plane.XZ * bd.Polygon((hx - 0.01, z0), (hx + C.HOOK_OUT, z0), (hx + C.HOOK_OUT, z1),
                                               (hx - 0.01, z2), align=None), amount=C.HOOK_Y[1] - C.HOOK_Y[0])
     hook = box(hx - C.ARM_W, hx, *C.HOOK_Y, Z_LID_IN - 0.5, z2) + bd.Pos(0, C.HOOK_Y[1], 0) * tip
-    for dy in (0.0, SNAP2_DY):
-        for m in (lambda q: q, lambda q: bd.mirror(q, bd.Plane.YZ)):
-            body = body - m(bd.Pos(0, dy, 0) * arm_cut) + m(bd.Pos(0, dy, 0) * hook)
-    xa, xb = HEADER_X - WIRE_SLOT_W / 2, HEADER_X + WIRE_SLOT_W / 2
-    body -= box(xa, xb, WIRE_SLOT_Y0, y1 + 0.1, Z_BACK - 0.1, Z_LID_IN + 0.1)            # wire slot
-    body -= box(xa, xb, Y_PLUG0 - 0.5, WIRE_SLOT_Y0 + 0.1, Z_LID_IN - PLUG_POCKET, Z_LID_IN + 0.1)  # housing pocket
+    for m in (lambda q: q, lambda q: bd.mirror(q, bd.Plane.YZ)):
+        body = body - m(arm_cut) + m(hook)
+    # notch in the top edge under the header / housing (as the box case)
+    body -= box(HEADER_X - C.DUPONT_W / 2, HEADER_X + C.DUPONT_W / 2, y1 - C.LID_NOTCH, y1 + 0.1,
+                Z_BACK - 0.1, Z_LID_IN + 0.1)
     body.label = "owl_lid"
     return body
 
@@ -243,7 +243,7 @@ def to_world(shape, angle: float = 0.0):
 
 
 def plug_and_wires() -> list:
-    """Not printed: 4-pin Dupont housing on the pins and the 4 wires bent out through the lid's slot."""
+    """Not printed: 4-pin Dupont housing on the pins and the 4 wires bent to the back above it."""
     out = []
     p = box(HEADER_X - 5.08, HEADER_X + 5.08, Y_PLUG0 + 0.05, Y_PLUG1, PIN_Z - DUPONT_T / 2, PIN_Z + DUPONT_T / 2)
     p.label, p.color = "Dupont housing", bd.Color("#151515")

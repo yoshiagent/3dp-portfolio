@@ -74,19 +74,17 @@ for dz in (0.0, -1.0, 1.0):
 path = C.box(C.HEADER_X - 5.08, C.HEADER_X + 5.08, O.Y_PLUG0 + 0.05, O.Y_PLUG1,
              C.Z_BACK - 15, C.PIN_Z + O.DUPONT_T / 2)
 v = vol(s, path); print("   housing path in from the back: shell", round(v, 4)); v > 1e-4 and fail("housing path")
-# housing and wires hidden from the front: the front plate is solid in front of them
+# housing lower part hidden from the front: the flat head is solid in front of the pins and the housing
 for x in (C.HEADER_X - 4, C.HEADER_X, C.HEADER_X + 4):
-    for y in (O.Y_PLUG0 + 1, (O.Y_PLUG0 + O.Y_PLUG1) / 2, O.Y_HOOD_IN - 0.5):
+    for y in (O.Y_PLUG0 + 1, O.Y_PLUG0 + C.PIN_OUT, O.Y_HEAD - 0.5):
         if not ins(s, (x, y, O.Z_TOP - 1.0)):
             fail("front plate open in front of the plug at", x, y)
-# wires leave through the lid's slot
-xs = [C.HEADER_X + (i - 1.5) * 2.54 for i in range(4)]
-yb = O.Y_PLUG1 + 1.0 + O.WIRE_D / 2 + 0.6
-for x in xs:
-    w = C.zcyl(O.WIRE_D + 0.4, C.Z_BACK - 3, C.PIN_Z, x, yb)
-    if vol(l, w) > 1e-4 or vol(s, w) > 1e-4:
-        fail("wire exit blocked at x", x)
-print(f"   wire exit: slot y {O.WIRE_SLOT_Y0:.1f}..{O.Y_HOOD_IN - C.LID_FIT:.2f}, wires at y {yb:.2f}")
+# rev 6: no hood: above the box only the front plate (nothing behind its inner face)
+for y in (O.Y_BOX_TOP + 0.5, O.Y_HEAD - 0.5):
+    if ins(s, (10.0, y, O.Z_FRONT_IN - 0.3)) or not ins(s, (10.0, y, O.Z_FRONT_IN + 0.3)):
+        fail("head not a flat plate at y", y)
+print(f"   flat head: box top {O.Y_BOX_TOP:.2f}, head top {O.Y_HEAD}, pins end {C.BOARD_H / 2 + C.PIN_OUT}, "
+      f"housing {O.Y_PLUG0}..{O.Y_PLUG1}")
 # rev 5: screws go in from above the L foot behind the lid: a flange head (D6.5 tested) and the screwdriver
 # above it are clear of the shell; the foot under the head is solid
 for sx in (-1, 1):
@@ -103,18 +101,15 @@ print(f"   screw axes {O.SHAFT_BACK} behind the back face; head D6.5 edge to the
       round(O.SHAFT_BACK - 3.25, 2))
 # the lid still slides in from straight behind (foot and corner fill stay under its bottom edge)
 hx = O.IN_X - C.LID_FIT
-lane = C.box(-hx, hx, -O.IN_Y + C.LID_FIT, O.Y_HOOD_IN - C.LID_FIT, C.Z_BACK - 40, C.Z_BACK - 0.01)
+lane = C.box(-hx, hx, -O.IN_Y + C.LID_FIT, O.IN_Y - C.LID_FIT, C.Z_BACK - 40, C.Z_BACK - 0.01)
 v = vol(s, lane); print("   lid's path in from behind: shell", round(v, 4)); v > 1e-4 and fail("lid path blocked")
 # the case bottom is closed now (no recess, no holes)
 for x in (-C.SCREW_R, 0.0, C.SCREW_R):
     if not ins(s, (x, C.Y_BOT + 0.5, (C.Z_BACK + O.Z_TOP) / 2)): fail("case bottom open at x", x)
-for x in (-C.SCREW_R, C.SCREW_R):
-    if not ins(s, (x, O.Y_HEAD - 0.5, -2.1)):                   # the old screwdriver holes are gone
-        fail("head top open at x", x)
 
 print("4. engraving and walls")
 for pt, name in (((C.TX_X + 10.1, C.TX_Y), "eye ring"), ((8.0, 3.5 + 8.4), "brow"),
-                 ((0.0, 22.5), "chevron"), ((5.5, (O.TOE_Y[0] + O.TOE_Y[1]) / 2), "toe")):
+                 ((O.CHEVRONS[1][0], O.CHEVRONS[1][1] + 0.1), "chevron"), ((5.5, (O.TOE_Y[0] + O.TOE_Y[1]) / 2), "toe")):
     if ins(s, (*pt, O.Z_TOP - O.ENGRAVE + 0.05)) or not ins(s, (*pt, O.Z_TOP - O.ENGRAVE - 0.05)):
         fail("engraving depth", name)
 # nose: crystal top visible through the front; solder pocket depth
@@ -147,9 +142,6 @@ for sx in (-1, 1):
     x = sx * (C.OUT_X - O.WING_DEPTH)
     if ins(s, (x + sx * 0.05, yc, O.WING_Z)) or not ins(s, (x - sx * 0.05, yc, O.WING_Z)):
         fail("wing depth", sx)
-lid_t = (C.Z_LID_IN - O.PLUG_POCKET) - C.Z_BACK
-print("   lid under the housing pocket", round(lid_t, 2))
-lid_t < 0.9 and fail("lid too thin at the pocket")
 
 print("5. on the servo (world frame), case turned through a full circle")
 horn0 = C.horn(0.0)
@@ -173,9 +165,9 @@ for ang in range(0, 360, 15):
     gap = min(gap, min(p.distance_to(srv) for p in parts))
 print("   min gap case + screws + module + wires to the servo over 360 deg:", round(gap, 2))
 
-print("6. lid snaps (2 pairs) and pry notches")
+print("6. lid snaps (1 pair) and pry notches")
 hx = O.IN_X - C.LID_FIT
-for dy in (0.0, O.SNAP2_DY):
+for dy in (0.0,):
     yc = sum(C.HOOK_Y) / 2 + dy
     for sx in (-1, 1):
         tipp = (sx * (O.IN_X + 0.3), yc, C.HOOK_Z[0] + 0.1)
@@ -194,5 +186,4 @@ print("sizes")
 bb = s.bounding_box()
 print("   outside", round(bb.size.X, 2), "wide x", round(bb.size.Y, 2), "high (with ear tufts) x",
       round(bb.size.Z, 2), "deep; head top", round(O.Y_HEAD - C.Y_BOT, 2), "above the bottom")
-print("   hood: pocket top", O.Y_HOOD_IN, " housing", O.Y_PLUG0, "..", O.Y_PLUG1)
 print("ALL PASS" if ok else "FAILED")
