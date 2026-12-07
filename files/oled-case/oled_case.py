@@ -9,6 +9,7 @@ Two printed parts, no hardware:
   lid    plate that presses into the shell's back opening (lead-in chamfer); 2 posts at the other diagonal clamp
          the board from behind, a slot lets a 4-pin Dupont plug onto the header pins (straight, out of the back)
 
+Rev 6: the top shell peg (top-left) was too tight -> its two wall-side faces (top and outer) 0.05 in (PEG_TRIM).
 Rev 5: the lid's other diagonal gets rounded-rect posts with 2.7 x 1.4 pegs that go up into the board's slots.
 Rev 4: lid posts 0.2 shorter, Dupont slot 1 mm taller; ridges were too loose -> a flexible arm with a hook on each
 side of the lid snaps into a closed window in each side wall (push the hooks in through the windows to open).
@@ -46,6 +47,7 @@ PEG_HOLES = (0, 3)                         # 2 pegs at diagonal corners (top-lef
 PEG_POST = (3.8, 2.4, 0.8)                 # under a peg: rounded-rect post w, h, corner r (on the pad)
 PEG = (2.8, 1.5, 0.5)                      # peg w, h, corner r: fills the 3.4 x 1.9 slot with 0.3 / 0.2 a side
 PEG_L, PEG_TIP = PCB_T + 0.5, 0.3          # through the board + 0.5; chamfered tip
+PEG_TRIM = {0: (0.05, 0.05)}               # rev 6: hole index -> (outer side, top/bottom side) moved in, wall-facing faces only
 BACK_ROOM = 1.8                            # behind the board (rev 2: 1 mm less, header plastic reaches the lid face)
 LID_T = 1.2
 LID_FIT = 0.08                             # lid to shell opening, each side (press fit)
@@ -100,9 +102,14 @@ def rrect_loft(x, y, z0, w0, h0, r0, z1, w1, h1, r1) -> bd.Part:
                     bd.Plane.XY.offset(z1) * bd.Pos(x, y) * bd.RectangleRounded(w1, h1, r1)])
 
 
-def peg(x, y) -> bd.Part:
-    """Rounded-rect peg below the board's front face (z = 0), tip chamfered."""
+def peg(x, y, trim=(0.0, 0.0)) -> bd.Part:
+    """Rounded-rect peg below the board's front face (z = 0), tip chamfered.  trim = (tx, ty): the faces toward
+    the nearest walls (outer in x, top/bottom in y) moved in by tx / ty, the other two stay."""
     w, h, r = PEG
+    tx, ty = trim
+    w, h = w - tx, h - ty
+    x -= (1 if x > 0 else -1) * tx / 2
+    y -= (1 if y > 0 else -1) * ty / 2
     t = PEG_TIP
     body = rbox(w / 2, h / 2, -PEG_L + t, 0.01, r, x, y)
     return body + rrect_loft(x, y, -PEG_L + t + 0.01, w, h, r, -PEG_L, w - 2 * t, h - 2 * t, r - t)
@@ -124,7 +131,7 @@ def shell() -> bd.Part:
         x, y = board_xy(xb, yb)
         if i in PEG_HOLES:
             w, h, r = PEG_POST
-            body += rbox(w / 2, h / 2, 0.0, Z_FRONT_IN + 0.01, r, x, y) + peg(x, y)
+            body += rbox(w / 2, h / 2, 0.0, Z_FRONT_IN + 0.01, r, x, y) + peg(x, y, PEG_TRIM.get(i, (0.0, 0.0)))
         else:
             body += cyl(POST_D, 0.0, Z_FRONT_IN + 0.01, x, y)
     xa, _ = board_xy(FPC[0], 0)
