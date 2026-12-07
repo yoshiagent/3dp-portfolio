@@ -13,6 +13,9 @@ Owl details (user's choice: box case + owl details, engraved, front face flat so
 Head hood: the pocket goes up past the board's top edge to Y_HOOD_IN, room for the 4-pin housing on the pins
 (DUPONT_L long, assumed 14) and the wires' bend to the back; the lid is as tall as the pocket, its top edge has
 the wire slot.  A second snap pair holds the lid's upper half.
+Rev 4: no front posts, the front plate's inside lies on the board front, so the crystal stands out of the nose
+and the solder slot goes through; the case is 8.2 deep and the horn recess is centred at z = SHAFT_Z.
+Printing: supports are set in the Bambu project (print_plate_owl.py), painted on the horn recess only.
 Assembly: horn on the servo -> shell on the horn, 2 x M2 x 5 with a long screwdriver through the 2 holes in the
 top of the head -> Dupont plug onto the pins -> board + plug in from the back, wires out through the lid's slot
 -> lid.
@@ -28,7 +31,17 @@ from cadgen import step
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ultrasonic_case as C  # noqa: E402
 from ultrasonic_case import (HEADER_X, HOLES, LID_FIT, OUT_X, PIN_Z, TX_X, TX_Y,  # noqa: E402
-                             Y_BOT, Z_BACK, Z_FRONT_IN, Z_LID_IN, Z_TOP, box, rbox, rrect_loft, ycyl, zcyl)
+                             Y_BOT, Z_BACK, Z_LID_IN, box, rbox, rrect_loft, ycyl, zcyl)
+
+# rev 4 (user): no front posts: the front plate's inside lies on the board's front face, so the crystal (4.0 high,
+# assumed) stands 2.0 out of the nose opening and the transducers 10.0 out of the front
+Z_FRONT_IN = 0.0                    # front plate inside = board front
+Z_TOP = Z_FRONT_IN + C.FRONT_T      # 2.0
+# the case is thinner, so the servo shaft (horn centre) moves to the middle of its depth (board z = 0 was the
+# shaft in the box case): horn recess, screws, horn screw hole, screwdriver holes sit at z = SHAFT_Z
+SHAFT_Z = (Z_BACK + Z_TOP) / 2      # -2.1
+# the transducers' foot ring (D16.8 x 1.0) now sits inside the front plate: a D17.8 x 1.1 counterbore from inside
+COLLAR_POCKET = (C.COLLAR_D + 1.0, C.COLLAR_H + 0.1)
 
 # --- head hood ---
 DUPONT_L = 14.0                     # 4-pin female housing length on the pins (assumed; measure)
@@ -54,14 +67,6 @@ TUFT_APEX = (OUT_X - 1.9, Y_HEAD + 6.0, 2.6)     # outer edge 0.7 past the side 
 TUFT_BASE = ((13.6, Y_HEAD - 1.0, 0.5), (OUT_X - 0.5, Y_HEAD - 4.0, 0.5))
 TUFT_VALLEY_R = 2.5                 # concave corner tuft / head top
 OUTLINE_R = 1.5                     # convex corners of the outline
-# --- printed support in the horn recess (rev 2, user's request): the shell prints face down, so the recess
-# is a 1.9 deep slot in a vertical face whose upper edge overhangs.  Thin ribs fill it: they stand on the
-# slot's lower edge (fused, one rib wide), stop SUP_TOP_GAP under its upper edge and SUP_BACK_GAP short of
-# the recess ceiling; pull them out sideways with pliers.  Only in the print mesh, not in the STEP parts.
-SUP_RIB_T = 0.6
-SUP_PITCH = 2.0
-SUP_TOP_GAP = 0.2
-SUP_BACK_GAP = 0.3
 # --- engraving ---
 ENGRAVE = 0.6                       # depth on the front face (front plate 2.0 -> 1.4 left)
 GROOVE = 0.8                        # line width
@@ -69,17 +74,17 @@ EYE_RING = (9.7, 10.5)              # around the D17 holes (chamfer edge at 9.1)
 # rev 3 (user): the crystal shows through the front plate as the nose (the engraved beak is gone)
 NOSE_CLEAR = 0.3                    # opening = crystal outline (rounded ends) + 0.3 a side
 # rev 3 (user): blind pocket in the front plate's inside over the header's 4 solder joints on the board front
-SOLDER_POCKET = (12.2, 3.0, 0.8)    # x, y size centred on the pin row, depth into the plate (plate 2.0, brow
-                                    # engraving 0.6 crosses it -> 0.6 left there)
+SOLDER_POCKET = (12.2, 3.0)         # x, y size centred on the pin row; rev 4: through the plate (the plate now
+                                    # lies on the board front)
 BROW = ((0.0, 3.5), (10.0, 14.0))   # one arm of the V, mirrored
 CHEVRONS = ((-7.0, 22.5), (0.0, 22.5), (7.0, 22.5), (-3.5, 18.5), (3.5, 18.5))
 CHEVRON = (2.0, 1.5)                # half width, rise of each arm
 TOES = (4.0, 5.5, 7.0)              # x of the toe grooves (mirrored)
-TOE_Y = (Y_BOT + 0.9, Y_BOT + 3.1)
-WING_DEPTH = 0.5                    # on the side faces (side wall 1.6 -> 1.1 left)
-WING_Z = 1.9                        # scallop centre, z (kept in front of the snap windows)
-WING_R = (3.3, 4.1)
-WING_Y = (3.0, -2.5, -8.0)          # scallop centres: lower half-circles
+TOE_Y = (Y_BOT + 2.3, Y_BOT + 4.3)  # rev 4: above the horn recess (now near the front)
+WING_DEPTH = 0.5                    # on the side faces (side wall 1.55 -> 1.05 left)
+WING_Z = -0.5                       # scallop centre, z (rev 4: thinner case; kept in front of the snap windows)
+WING_R = (1.4, 2.1)
+WING_Y = (3.0, 0.0, -3.0, -6.0)     # scallop centres: lower half-circles
 
 
 def slot(p0, p1, w=GROOVE) -> bd.Sketch:
@@ -140,55 +145,32 @@ def side_cuts(dy: float) -> list:
 def shell() -> bd.Part:
     body = bd.extrude(bd.Plane.XY.offset(Z_BACK) * outline(), amount=Z_TOP - Z_BACK)
     body -= rbox(-IN_X, IN_X, -IN_Y, Y_HOOD_IN, Z_BACK - 0.1, Z_FRONT_IN, 0.4 + CAV_GROW)
-    for x, y in HOLES:
-        body += zcyl(C.POST_D, 0.0, Z_FRONT_IN + 0.01, x, y)
     tools = []
     for sx in (-1, 1):
         x = sx * TX_X
         tools.append(zcyl(C.TX_HOLE, Z_FRONT_IN - 0.1, Z_TOP + 0.1, x, TX_Y))
+        tools.append(zcyl(COLLAR_POCKET[0], Z_FRONT_IN - 0.1, Z_FRONT_IN + COLLAR_POCKET[1], x, TX_Y))
         tools.append(bd.Pos(x, TX_Y, Z_TOP - C.TX_CHAMFER) *
                      bd.Cone(C.TX_HOLE / 2, C.TX_HOLE / 2 + C.TX_CHAMFER + 0.01, C.TX_CHAMFER + 0.01,
                              align=(bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)))
         x = sx * C.SCREW_R
-        tools.append(ycyl(C.SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1, x, 0.0))
-        tools.append(ycyl(C.SCREW_CB_D, C.Y_CB, -IN_Y + 0.1, x, 0.0))
-        tools.append(ycyl(C.DRIVER_D, Y_HOOD_IN - 0.1, Y_HEAD + 0.1, x, 0.0))   # screwdriver, top of the head
+        tools.append(ycyl(C.SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1, x, SHAFT_Z))
+        tools.append(ycyl(C.SCREW_CB_D, C.Y_CB, -IN_Y + 0.1, x, SHAFT_Z))
+        tools.append(ycyl(C.DRIVER_D, Y_HOOD_IN - 0.1, Y_HEAD + 0.1, x, SHAFT_Z))   # screwdriver, top of the head
     tools += side_cuts(0.0) + side_cuts(SNAP2_DY)
-    tools.append(ycyl(C.HORN_SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1))
+    tools.append(ycyl(C.HORN_SCREW_D, Y_BOT - 0.1, -IN_Y + 0.1, 0.0, SHAFT_Z))
     xc, yc, ln, wd, _ = C.XTAL                                                 # nose: the crystal shows
     tools.append(bd.extrude(bd.Plane.XY.offset(Z_FRONT_IN - 0.1) * bd.Pos(xc, yc) *
                             bd.SlotCenterToCenter(ln - wd, wd + 2 * NOSE_CLEAR), amount=Z_TOP - Z_FRONT_IN + 0.2))
-    w, h, d = SOLDER_POCKET                                                    # header solder joints
+    w, h = SOLDER_POCKET                                                       # header solder joints
     tools.append(box(HEADER_X - w / 2, HEADER_X + w / 2, C.HEADER_Y - h / 2, C.HEADER_Y + h / 2,
-                     Z_FRONT_IN - 0.1, Z_FRONT_IN + d))
-    tools.append(C.horn_recess())
+                     Z_FRONT_IN - 0.1, Z_TOP + 0.1))
+    tools.append(horn_recess())
     tools.append(bd.extrude(bd.Plane.XY.offset(Z_TOP - ENGRAVE) * front_art(), amount=ENGRAVE + 0.1))
     tools.append(wings())
     part = body - bd.Compound(tools)
     part.label = "owl_shell"
     return part
-
-
-def print_support() -> bd.Part:
-    """Ribs across the horn recess (board coords).  Printed face down, 'up' is board -z: the ribs stop
-    SUP_TOP_GAP under the recess's -z edge and stand on its +z edge."""
-    y0, y1 = Y_BOT, C.Y_RECESS - SUP_BACK_GAP
-    rec = C.horn_recess() & box(-30, 30, y0, y1, -20, 20)
-    rec = rec & (bd.Pos(0, 0, SUP_TOP_GAP) * rec)          # keep only points SUP_TOP_GAP under the upper edge
-    x_end = C.HORN_LEN + C.HORN_END_R + C.HORN_CLEAR
-    n = int(x_end // SUP_PITCH)
-    ribs = [box(i * SUP_PITCH - SUP_RIB_T / 2, i * SUP_PITCH + SUP_RIB_T / 2, y0 - 1, y1 + 1, -20, 20)
-            for i in range(-n, n + 1)]
-    sup = rec & bd.Compound(ribs)
-    sup.label = "horn recess support"
-    return sup
-
-
-def shell_print() -> bd.Part:
-    """The shell with its recess support, for the print plate."""
-    p = shell() + print_support()
-    p.label = "owl_shell"
-    return p
 
 
 def lid() -> bd.Part:
@@ -212,6 +194,24 @@ def lid() -> bd.Part:
     body -= box(xa, xb, Y_PLUG0 - 0.5, WIRE_SLOT_Y0 + 0.1, Z_LID_IN - PLUG_POCKET, Z_LID_IN + 0.1)  # housing pocket
     body.label = "owl_lid"
     return body
+
+
+def horn_recess() -> bd.Part:
+    return bd.Pos(0, 0, SHAFT_Z) * C.horn_recess()
+
+
+def screws() -> list:
+    out = []
+    for s_ in C.screws():
+        m = bd.Pos(0, 0, SHAFT_Z) * s_
+        m.label, m.color = s_.label, s_.color
+        out.append(m)
+    return out
+
+
+def to_world(shape, angle: float = 0.0):
+    """Board coords -> servo frame: as the box case, with the shaft at board z = SHAFT_Z."""
+    return C.to_world(bd.Pos(0, 0, -SHAFT_Z) * shape, angle)
 
 
 def plug_and_wires() -> list:
@@ -241,12 +241,12 @@ def assembly(angle: float = 0.0, explode: float = 0.0) -> bd.Compound:
     if explode:
         l = bd.Pos(0, 0, -explode) * l
         s = bd.Pos(0, 0, explode * 0.9) * s
-        sc = [bd.Pos(0, 0, explode * 0.9) * bd.Pos(0, explode * 1.6, 0) * x for x in C.screws()]
+        sc = [bd.Pos(0, 0, explode * 0.9) * bd.Pos(0, explode * 1.6, 0) * x for x in screws()]
     else:
-        sc = C.screws()
+        sc = screws()
     s.label, l.label = "owl_shell", "owl_lid"
-    case = [C.to_world(p, angle) for p in (s, l, *sc)]
-    m = C.to_world(module_standin(), angle)
+    case = [to_world(p, angle) for p in (s, l, *sc)]
+    m = to_world(module_standin(), angle)
     m.label = "HC-SR04 + Dupont (not printed)"
     return bd.Compound(children=case + [m, C.horn(angle), C.servo()], label="ultrasonic_owl")
 

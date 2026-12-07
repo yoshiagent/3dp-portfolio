@@ -2,7 +2,7 @@
   owl_shell  front plate down;  owl_lid  outer face down, posts up.
 
 Rev 3 (user's request 2026-12-07): supports set in Bambu Studio instead of the modelled ribs
-(ultrasonic_owl.print_support is no longer used here):
+(the rev 2 modelled ribs are gone):
   printer / filaments  Bambu Lab X2D 0.4, copied from ../../differential_model/differential_model.3mf
                        (PLA Basic x4, filament 5 = Bambu Support For PLA/PETG)
   process              the user's preset "0.16mm HQ 支撐介面 @BBL X2D" (its overrides, from the user's Bambu
@@ -81,7 +81,7 @@ def recess_overhang(v: np.ndarray, t: np.ndarray) -> np.ndarray:
     m = (a + b + c) / 3
     y_lo, y_hi = -C.Y_RECESS, -C.Y_BOT                  # board y band -> print y = -board y
     x_max = C.HORN_LEN + C.HORN_END_R + C.HORN_CLEAR + 0.2
-    z_board = -(m[:, 2])                                 # print z = -board z (before the move to the bed)
+    z_board = -(m[:, 2]) - O.SHAFT_Z                     # print z = -board z; recess centred on the shaft
     r_max = C.HORN_HUB_R + C.HORN_CLEAR + 0.2
     return ((m[:, 1] > y_lo - 0.01) & (m[:, 1] < y_hi + 0.01) & (np.abs(m[:, 0]) < x_max)
             & (np.abs(z_board) < r_max) & (n[:, 2] < -0.3))
