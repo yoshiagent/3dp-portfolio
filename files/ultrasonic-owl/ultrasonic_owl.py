@@ -44,8 +44,19 @@ PLUG_POCKET = 0.6                   # lid's inner face set back over the housing
 # --- second snap pair for the lid's upper half (same arm / hook / window, moved up) ---
 SNAP2_DY = 19.0
 # --- ear tufts: hull of an apex circle and two base circles (x > 0 side) ---
-TUFT_APEX = (OUT_X + 0.3, Y_HEAD + 7.5, 1.2)     # leans outward a little
-TUFT_BASE = ((14.6, Y_HEAD - 1.0, 0.5), (OUT_X - 0.5, Y_HEAD - 4.0, 0.5))
+# rev 2 (user: rounder): apex R2.6 instead of R1.2, the valley where a tuft meets the head top rounded R2.5
+TUFT_APEX = (OUT_X - 1.9, Y_HEAD + 6.0, 2.6)     # outer edge 0.7 past the side face: leans out a little
+TUFT_BASE = ((13.6, Y_HEAD - 1.0, 0.5), (OUT_X - 0.5, Y_HEAD - 4.0, 0.5))
+TUFT_VALLEY_R = 2.5                 # concave corner tuft / head top
+OUTLINE_R = 1.5                     # convex corners of the outline
+# --- printed support in the horn recess (rev 2, user's request): the shell prints face down, so the recess
+# is a 1.9 deep slot in a vertical face whose upper edge overhangs.  Thin ribs fill it: they stand on the
+# slot's lower edge (fused, one rib wide), stop SUP_TOP_GAP under its upper edge and SUP_BACK_GAP short of
+# the recess ceiling; pull them out sideways with pliers.  Only in the print mesh, not in the STEP parts.
+SUP_RIB_T = 0.6
+SUP_PITCH = 2.0
+SUP_TOP_GAP = 0.2
+SUP_BACK_GAP = 0.3
 # --- engraving ---
 ENGRAVE = 0.6                       # depth on the front face (front plate 2.0 -> 1.4 left)
 GROOVE = 0.8                        # line width
@@ -85,10 +96,16 @@ def front_art() -> bd.Sketch:
     return sk
 
 
-def tuft(sx: int) -> bd.Part:
+def tuft(sx: int) -> bd.Face:
     circles = [bd.Pos(sx * x, y) * bd.Circle(r) for x, y, r in (TUFT_APEX, *TUFT_BASE)]
-    face = bd.make_hull([e for c in circles for e in c.edges()])
-    return bd.extrude(bd.Plane.XY.offset(Z_BACK) * face, amount=Z_TOP - Z_BACK)
+    return bd.make_hull([e for c in circles for e in c.edges()])
+
+
+def outline() -> bd.Sketch:
+    """Front outline: body + ear tufts, concave valleys rounded TUFT_VALLEY_R, convex corners OUTLINE_R."""
+    sk = bd.Pos(0, (Y_BOT + Y_HEAD) / 2) * bd.Rectangle(2 * OUT_X, Y_HEAD - Y_BOT) + tuft(1) + tuft(-1)
+    sk = bd.offset(bd.offset(sk, TUFT_VALLEY_R), -TUFT_VALLEY_R)
+    return bd.offset(bd.offset(sk, -OUTLINE_R), OUTLINE_R)
 
 
 def wings() -> bd.Part:
@@ -113,7 +130,7 @@ def side_cuts(dy: float) -> list:
 
 
 def shell() -> bd.Part:
-    body = rbox(-OUT_X, OUT_X, Y_BOT, Y_HEAD, Z_BACK, Z_TOP, 1.5) + tuft(1) + tuft(-1)
+    body = bd.extrude(bd.Plane.XY.offset(Z_BACK) * outline(), amount=Z_TOP - Z_BACK)
     body -= rbox(-IN_X, IN_X, -IN_Y, Y_HOOD_IN, Z_BACK - 0.1, Z_FRONT_IN, 0.4)
     for x, y in HOLES:
         body += zcyl(C.POST_D, 0.0, Z_FRONT_IN + 0.01, x, y)
@@ -136,6 +153,28 @@ def shell() -> bd.Part:
     part = body - bd.Compound(tools)
     part.label = "owl_shell"
     return part
+
+
+def print_support() -> bd.Part:
+    """Ribs across the horn recess (board coords).  Printed face down, 'up' is board -z: the ribs stop
+    SUP_TOP_GAP under the recess's -z edge and stand on its +z edge."""
+    y0, y1 = Y_BOT, C.Y_RECESS - SUP_BACK_GAP
+    rec = C.horn_recess() & box(-30, 30, y0, y1, -20, 20)
+    rec = rec & (bd.Pos(0, 0, SUP_TOP_GAP) * rec)          # keep only points SUP_TOP_GAP under the upper edge
+    x_end = C.HORN_LEN + C.HORN_END_R + C.HORN_CLEAR
+    n = int(x_end // SUP_PITCH)
+    ribs = [box(i * SUP_PITCH - SUP_RIB_T / 2, i * SUP_PITCH + SUP_RIB_T / 2, y0 - 1, y1 + 1, -20, 20)
+            for i in range(-n, n + 1)]
+    sup = rec & bd.Compound(ribs)
+    sup.label = "horn recess support"
+    return sup
+
+
+def shell_print() -> bd.Part:
+    """The shell with its recess support, for the print plate."""
+    p = shell() + print_support()
+    p.label = "owl_shell"
+    return p
 
 
 def lid() -> bd.Part:

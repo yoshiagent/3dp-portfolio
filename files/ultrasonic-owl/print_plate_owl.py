@@ -42,7 +42,7 @@ def mesh(part, tol: float = 0.01, ang: float = 0.12):
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     sp.PLATE_W = 150.0
-    parts = [("owl_shell", *mesh(bd.Rot(180, 0, 0) * O.shell())), ("owl_lid", *mesh(O.lid()))]
+    parts = [("owl_shell", *mesh(bd.Rot(180, 0, 0) * O.shell_print())), ("owl_lid", *mesh(O.lid()))]
     placed = sp.layout(parts)
     sp.write_3mf(placed, OUT / "ultrasonic_owl_plate.3mf")
     allv = np.vstack([v for _, v, _ in placed])

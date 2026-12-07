@@ -150,6 +150,21 @@ for dy in (0.0, O.SNAP2_DY):
         for z in (C.Z_BACK + 0.05, C.Z_LID_IN + C.PRY[1] - 0.05):
             if ins(s, (wall_x, C.PRY[2] + dy, z)): fail("pry notch closed", sx, z, dy)
 
+print("7. horn recess print support (print mesh only)")
+sup, sp = O.print_support(), O.shell_print()
+print(f"   ribs {len(sup.solids())}, volume {sup.volume:.1f};  shell + support: valid {sp.is_valid}, "
+      f"solids {len(sp.solids())}")
+if not (sp.is_valid and len(sp.solids()) == 1): fail("shell + support not one solid")
+v = vol(s, sup); v > 1e-4 and fail("support overlaps the shell", v)
+up = (bd.Pos(0, 0, -O.SUP_TOP_GAP + 0.02) * sup) & s      # moved 0.18 toward print-up (board -z): no hit
+v = 0.0 if up is None else up.volume
+print("   top gap: support moved 0.18 up hits the shell", round(v, 4)); v > 1e-4 and fail("top gap < 0.2")
+up = bd.Pos(0, 0, -O.SUP_TOP_GAP - 0.05) * sup & s
+print("   support moved 0.25 up hits the shell", round(0.0 if up is None else up.volume, 4), "(should be > 0)")
+bb = sup.bounding_box()
+print(f"   support y {bb.min.Y:.2f}..{bb.max.Y:.2f} (recess ceiling {C.Y_RECESS:.2f}), x {bb.min.X:.1f}..{bb.max.X:.1f}")
+bb.max.Y > C.Y_RECESS - O.SUP_BACK_GAP + 1e-3 and fail("support reaches the recess ceiling")
+
 print("sizes")
 bb = s.bounding_box()
 print("   outside", round(bb.size.X, 2), "wide x", round(bb.size.Y, 2), "high (with ear tufts) x",
