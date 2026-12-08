@@ -87,7 +87,8 @@ def recess_overhang(v: np.ndarray, t: np.ndarray) -> np.ndarray:
             & (np.abs(z_board) < r_max) & (n[:, 2] < -0.3))
 
 
-def write(parts, path: Path) -> None:
+def write(parts, path: Path, plate_name: str = "貓頭鷹前殼＋後蓋 owl shell + lid",
+          title: str = "Owl HC-SR04 servo case: shell + lid") -> None:
     ns = ('xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
           'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" '
           'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"')
@@ -123,7 +124,7 @@ def write(parts, path: Path) -> None:
                          '      <metadata key="instance_id" value="0"/>\n'
                          f'      <metadata key="identify_id" value="{100 + oid}"/>\n    </model_instance>\n')
     plate = ('  <plate>\n    <metadata key="plater_id" value="1"/>\n'
-             '    <metadata key="plater_name" value="貓頭鷹前殼＋後蓋 owl shell + lid"/>\n'
+             f'    <metadata key="plater_name" value="{plate_name}"/>\n'
              '    <metadata key="locked" value="false"/>\n'
              '    <metadata key="filament_map_mode" value="Auto For Flush"/>\n'
              '    <metadata key="filament_maps" value="1 1 1 1 1"/>\n'
@@ -132,7 +133,7 @@ def write(parts, path: Path) -> None:
         f'<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" {ns}>\n'
         ' <metadata name="Application">BambuStudio-02.08.02.61</metadata>\n'
         ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n'
-        ' <metadata name="Title">Owl HC-SR04 servo case: shell + lid</metadata>\n'
+        f' <metadata name="Title">{title}</metadata>\n'
         f' <resources>{"".join(top_objs)}</resources>\n <build>{"".join(items)}</build>\n</model>\n')
     files["3D/_rels/3dmodel.model.rels"] = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships '
