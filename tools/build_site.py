@@ -42,6 +42,10 @@ def size_str(n):
     return f"{n / 1e6:.1f} MB" if n >= 1e6 else f"{max(n / 1e3, 0.1):.0f} KB"
 
 
+FILES_NOTE = "FCStd 用 FreeCAD 1.1 開啟（參數在 Params 試算表）；3MF 可直接拖進 Bambu Studio 或其他切片軟體。"
+CAPTIONS = {}  # site-relative image path -> caption given in the catalog
+
+
 def copy(src, dst):
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copy2(src, dst)
@@ -67,6 +71,8 @@ def collect(p):
         if img[0] == "file":
             rel = f"img/{pid}/{os.path.basename(img[1])}"
             copy(os.path.join(ROOT, img[1]), os.path.join(WEB, rel))
+            if len(img) > 2:  # ("file", path, caption): caption shown under the picture
+                CAPTIONS[rel] = img[2]
         elif img[0] == "zip":
             stem = os.path.splitext(os.path.basename(img[1]))[0]
             rel = f"img/{pid}/{stem}__{os.path.basename(img[2])}"
@@ -107,6 +113,8 @@ def file_thumb(pid, rel, images):
 
 
 def caption(rel):
+    if rel in CAPTIONS:
+        return CAPTIONS[rel]
     name = os.path.basename(rel)
     if "__" in name:
         stem, member = name.split("__", 1)
@@ -380,9 +388,10 @@ def build():
                      '<p class="none">以下零件直接沿用各自的作品；點進去可看設計說明、下載列印檔與原始碼。</p>'
                      f'<div class="pgrid">{pcards}</div></section>')
         usedin = ""
-        if used_in.get(p["id"]):
+        ulinks = [(f'{u["id"]}.html', u["title"]) for u in used_in.get(p["id"], [])] + list(p.get("usedin_links", []))
+        if ulinks:  # works here that list this one under "parts", then pages on our other sites
             usedin = ('<div class="usedin"><span class="none">用在這些組合：</span>' + "".join(
-                f'<a href="{u["id"]}.html">{esc(u["title"])} →</a>' for u in used_in[p["id"]]) + "</div>")
+                f'<a href="{html.escape(url)}">{esc(label)} →</a>' for url, label in ulinks) + "</div>")
         kind = f'<span class="badge k-{p["kind"]}">{KINDS[p["kind"]]}</span>'
         tools = tool_badges(p["tools"], "../")
         credit = f'<div class="callout">{esc(p["credit"])}</div>' if p.get("credit") else ""
@@ -424,7 +433,7 @@ def build():
                          f'<td class="sz">{size_str(size)}</td></tr>')
             ftable = ('<div class="tablewrap"><table class="files"><thead><tr><th>預覽</th><th>類型</th><th>說明／下載</th>'
                       f'<th>大小</th></tr></thead><tbody>{rows}</tbody></table></div>'
-                      '<p class="none">FCStd 用 FreeCAD 1.1 開啟（參數在 Params 試算表）；3MF 可直接拖進 Bambu Studio 或其他切片軟體。</p>')
+                      f'<p class="none">{p.get("files_note") or FILES_NOTE}</p>')
         else:
             ftable = '<p class="none">此作品依原作授權不提供檔案下載。</p>'
         prev_l = built[n - 1] if n > 0 else None
@@ -480,7 +489,7 @@ document.querySelectorAll('.strip button').forEach(function (b) {{
 <div class="body">
 <div class="meta"><span class="badge k-{p["kind"]}">{KINDS[p["kind"]]}</span><span>{p["date"]}</span></div>
 <h2>{esc(p["title"])}</h2>
-<p>{esc(p["summary"])}</p>
+<p>{esc(p.get("card") or p["summary"])}</p>
 <div class="files">{file_badges(files)}</div>
 </div></a>
 """
