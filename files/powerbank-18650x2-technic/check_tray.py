@@ -1,36 +1,120 @@
-"""Probe the tray: pocket and slot edges, floor, clearance to the banks, holes open along their axes."""
+"""Checks for the rev 2 tray and its posts, alone and in the car (../car_model), with cadgen python:
+    python check_tray.py
+1. tray probes: pocket and slot edges, floor, end walls with no holes, the 12 pin holes open along their axes
+2. the car with the battery tray, its holder, cells and the old posts swapped for this tray (turned over), two
+   banks and the four new posts, the breadboard tray raised by RAISE: no part overlaps another, clearances to the
+   motor frame, and every pin column open through the parts it joins."""
+from __future__ import annotations
 
-import build123d as bd
-from cad.build123d import closest_points
+import sys
+from pathlib import Path
 
-from powerbank_tray import powerbank_tray, bank, BANK_Y, POCKET_Z
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "car_model" / "src"))
 
-tray = powerbank_tray().shape
+from cadgen import build123d as bd  # noqa: E402
+
+import powerbank_post as P  # noqa: E402
+import powerbank_tray as T  # noqa: E402
+
+tray = T.tray_body()
+fails = []
 
 
-def solid_at(x, y, z):
-    return tray.is_inside(bd.Vector(x, y, z))
-
-
-checks = {
-    "pocket +x edge 49.3": (not solid_at(49.2, -20, 0)) and solid_at(49.4, 24, 0),
-    "pocket +y edge 26.3": (not solid_at(4, 26.2, 4)) and solid_at(4, 26.4, 4),
-    "floor top at z=-4.0": solid_at(4, 4, -4.1) and not solid_at(4, 4, -3.9),
-    "USB slot bank A open (y=13, through wall)": all(not solid_at(x, 13, -3.5) for x in (50, 54, 58, 59.6)),
-    "USB slot bank A edges y=4 / y=22": solid_at(55, 3.9, 0) and not solid_at(55, 4.1, 0)
-                                         and not solid_at(55, 21.9, 0) and solid_at(55, 22.1, 0),
-    "middle post stops banks (x=50, y=0)": solid_at(50, 0, 0),
-    "side post stops bank (x=50, y=24)": solid_at(50, 24, 0),
-    "ring hole open (-56, 0) full height": all(not solid_at(-56, 0, z) for z in (-11, -5, 0, 5, 11)),
-    "floor hole open (40, 16)": all(not solid_at(40, 16, z) for z in (-11, -8, -4.5)),
-    "side hole long wall (0, y, 8) into pocket": all(not solid_at(0, y, 8) for y in (35, 30, 27)),
-    "side hole lowest row blind in floor": (not solid_at(8, 33, -8)) and solid_at(8, 20, -8),
-}
-for name, ok in checks.items():
+def check(name, ok):
     print(("PASS " if ok else "FAIL ") + name)
+    if not ok:
+        fails.append(name)
 
-for y in (BANK_Y, -BANK_Y):
-    d = closest_points(tray, bank(y)).distance
-    print(f"bank at y={y:+.1f}: gap to tray {d:.3f} mm (0 = resting on the floor)")
-assert all(checks.values())
 
+def solid(shape, x, y, z):
+    return shape.is_inside(bd.Vector(x, y, z))
+
+
+# ---- 1. tray alone (tray frame, open face +z) ----
+hl, hw = T.POCKET_L / 2, T.POCKET_W / 2
+check("pocket x edge 49.05", not solid(tray, hl - 0.1, -20, 0) and solid(tray, hl + 0.1, -24, 0)
+      and not solid(tray, -hl + 0.1, 0, 0) and solid(tray, -hl - 0.1, 0, 0))
+check("pocket y edge 26.05", not solid(tray, 4, hw - 0.1, 4) and solid(tray, 4, hw + 0.1, 4))
+check("floor top at z -4.0", solid(tray, 4, 4, -4.1) and not solid(tray, 4, 4, -3.9))
+check("end walls 2.65 thick", solid(tray, -51.6, 0, 0) and solid(tray, -49.1, 0, 0) and not solid(tray, -51.8, 0, 0))
+check("closed end wall has no holes", all(solid(tray, -50.4, y, z) for y in range(-24, 25, 4) for z in (-8, 0, 8)))
+check("USB slots open through the +x wall", all(not solid(tray, x, s * 13, -3.5) for x in (49.5, 50.5, 51.6) for s in (1, -1)))
+check("posts between and beside the slots", solid(tray, 50.4, 0, 0) and solid(tray, 50.4, 24, 0) and solid(tray, 50.4, -24, 0))
+for x in T.THROUGH_X:
+    for s in (1, -1):
+        check(f"through hole ({x:+.0f}, {s * 32:+.0f}) open", all(not solid(tray, x, s * 32, z) for z in (-11.5, -6, 0, 6, 11.5)))
+for x, y in T.FLOOR_HOLES:
+    check(f"floor hole ({x:+.0f}, {y:+.0f}) open", all(not solid(tray, x, y, z) for z in (-11.5, -8, -4.5)))
+n_holes = len(T.THROUGH_X) * 2 + len(T.FLOOR_HOLES)
+check(f"12 pin holes in all ({n_holes})", n_holes == 12)
+check("no side holes: long walls solid between the pin holes",
+      all(solid(tray, x, s * y, z) for x in (-24, -8, 8, 24) for y in (28, 32, 35) for z in (-8, 0, 8) for s in (1, -1)))
+for y in (T.BANK_Y, -T.BANK_Y):
+    d = tray.distance_to(T.bank(y))
+    check(f"bank at y {y:+.0f} sits in the pocket (gap {d:.3f})", d < 0.01 and (tray & T.bank(y)).volume < 1e-3)
+
+# ---- 2. in the car ----
+import car_assembly as A  # noqa: E402
+import car_parts as c  # noqa: E402
+
+parts = {k: v for k, v in A.posed_parts().items()
+         if not (k.startswith("battery") or k.startswith("post"))}
+parts["breadboard frame"] = bd.Pos(0, 0, P.RAISE) * parts["breadboard frame"]
+loc = bd.Pos(0, c.STACK_YC, P.TRAY_FACE + T.FRAME_H / 2) * bd.Rot(180, 0, 0)
+new = {"pb tray": loc * tray, "bank A": loc * T.bank(T.BANK_Y), "bank B": loc * T.bank(-T.BANK_Y)}
+post = P.post_body()
+for s in (1, -1):
+    for side in (1, -1):
+        new[f"post {'R' if s > 0 else 'L'}{'F' if side > 0 else 'B'}"] = P.placed(post, s, c.STACK_YC, side)
+
+allp = {**parts, **new}
+names = list(new)
+hits = []
+for i, a in enumerate(names):
+    for b in list(parts) + names[i + 1:]:
+        if b == a:
+            continue
+        bba, bbb = allp[a].bounding_box(), allp[b].bounding_box()
+        if (bba.min.X > bbb.max.X or bbb.min.X > bba.max.X or bba.min.Y > bbb.max.Y or bbb.min.Y > bba.max.Y
+                or bba.min.Z > bbb.max.Z or bbb.min.Z > bba.max.Z):
+            continue
+        v = (allp[a] & allp[b]).volume
+        if v > 1e-3 and not ({a, b} <= {"pb tray", "bank A", "bank B"}):
+            hits.append((a, b, v))
+check("no overlaps between the new parts and the car" + "".join(f"\n     {a} x {b}: {v:.2f} mm3" for a, b, v in hits),
+      not hits)
+
+motor = [k for k in parts if "motor" in k.lower() and "frame" in k.lower()]
+for k in motor:
+    for bk in ("bank A", "bank B"):
+        print(f"     clearance {bk} -> {k}: {allp[bk].distance_to(parts[k]):.2f} mm")
+bank_low = min(new[b].bounding_box().min.Z for b in ("bank A", "bank B"))
+print(f"     banks' lowest point z {bank_low:.2f}; tray open face z {P.TRAY_FACE:.2f}; post top z {P.POST_TOP:.2f}")
+for k in ("bank A", "bank B"):
+    gaps = [new[k].distance_to(new[p]) for p in new if p.startswith("post")]
+    print(f"     {k} -> nearest post {min(gaps):.2f} mm")
+
+# pin columns: open in the post (top), tray (open face) and chassis; breadboard joints open in tray and breadboard
+chassis = parts["chassis"]
+bb = parts["breadboard frame"]
+bb_bottom = bb.bounding_box().min.Z
+face = P.TRAY_FACE
+for x, ty in T.POST_HOLES:
+    y = c.STACK_YC - ty  # tray turned over about x
+    owner = [p for p in new if p.startswith("post")
+             and abs(new[p].bounding_box().center().X - x) < 8 and abs(new[p].bounding_box().center().Y - y) < 4]
+    ok = (len(owner) == 1 and not solid(new["pb tray"], x, y, face + 4)
+          and all(not solid(new[owner[0]], x, y, z) for z in (c.Z1 + 4, (c.Z1 + P.POST_TOP) / 2, P.POST_TOP - 4))
+          and solid(new[owner[0]], x + 3.4, y, c.Z1 + 10)
+          and not solid(chassis, x, y, c.Z1 - 3))
+    check(f"post pin column ({x:+.0f}, {y:+.0f}) open: post, tray open face, chassis", ok)
+for x, ty in T.BACK_HOLES:
+    y = c.STACK_YC - ty
+    ok = not solid(new["pb tray"], x, y, face + T.FRAME_H - 4) and not solid(bb, x, y, bb_bottom + 4)
+    check(f"back pin column ({x:+.0f}, {y:+.0f}) open: tray back face, breadboard tray", ok)
+gap = bb_bottom - (face + T.FRAME_H)
+check(f"tray back face to breadboard bottom {gap:.2f} (0.2 as before)", abs(gap - 0.2) < 1e-6)
+
+print("ALL PASS" if not fails else f"{len(fails)} FAIL")
