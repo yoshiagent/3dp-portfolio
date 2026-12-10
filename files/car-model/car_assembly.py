@@ -1,11 +1,11 @@
-"""Car model, full assembly: MG90S front steering + motor-driven differential + breadboard + two 18650 cells.
+"""Car model, full assembly: MG90S front steering + motor-driven differential + breadboard + two power banks.
 
 On the one printed chassis, everything goes on with vertical LEGO Technic 2L pins or along its own axle:
   drive train      TT motor in its 9L frame (pinned on the chassis), coupler, 3L axle, pinion, differential,
                    rear axle line, rear wheels (drive_parts)
   steering module  servo holder + steering frame + linkage + front wheels (steering_parts), pinned on the nose
   servo brackets   one each side, pinned sideways into the servo holder and down into the arms (bracket_parts)
-  body             chassis, four posts, and on them the breadboard tray with the two-cell 18650 tray pinned back
+  body             chassis, four posts, and on them the breadboard tray with the two-power-bank tray pinned back
                    to back under it (body_parts)
 `posed_parts(theta, spin)` places every part: theta = steering crank angle (deg, + = counter-clockwise from above,
 as in ../../mg90s_steering), spin = differential carrier turned about the rear axle (deg), for the checks.
@@ -87,17 +87,16 @@ def body_parts() -> dict[str, bd.Part]:
         side = SIDE[s]
         for r, where in enumerate(("front", "rear")):
             p[f"post {where} {side}"] = labeled(c.deck_post(c.POSTS_Y[r], s), f"deck post {where}:{side}", "gray")
-    p.update(battery_parts())
+    p.update(power_parts())
     p["breadboard frame"] = labeled(c.breadboard_frame(), "breadboard frame", "steelblue")
     return p
 
 
-def battery_parts() -> dict[str, bd.Part]:
-    """The two-cell 18650 tray turned over under the breadboard tray, with its holder and cells."""
-    p = {"battery tray": labeled(c.battery_tray(), "battery tray 2x18650", "slategray"),
-         "battery holder": labeled(c.battery_holder(), "2x18650 holder (not printed)", "#202020")}
-    for i, cell in enumerate(c.battery_cells()):
-        p[f"battery cell {i + 1}"] = labeled(cell, f"18650 cell {i + 1} (not printed)", "#2f6fd6")
+def power_parts() -> dict[str, bd.Part]:
+    """The two-power-bank tray turned over under the breadboard tray, with the two banks in it."""
+    p = {"power tray": labeled(c.power_tray(), "power bank tray 2x18650", "#3b82f6")}
+    for i, bank in enumerate(c.power_banks()):
+        p[f"power bank {i + 1}"] = labeled(bank, f"power bank {i + 1} (not printed)", "#facc15")
     return p
 
 
@@ -126,16 +125,16 @@ def posed_parts(theta: float = 0.0, spin: float = 0.0) -> dict[str, bd.Part]:
     return {**body_parts(), **steering_parts(theta), **bracket_parts(), **drive_parts(spin)}
 
 
-EXPLODE = {"chassis": -50.0, "drive": 0.0, "steering": 30.0, "posts": 60.0, "battery": 100.0, "top": 140.0}
+EXPLODE = {"chassis": -50.0, "drive": 0.0, "steering": 30.0, "posts": 60.0, "power": 100.0, "top": 140.0}
 
 
 def exploded() -> dict[str, bd.Part]:
-    """Groups pulled apart along z: chassis down, steering module up, then posts, the battery tray and the
+    """Groups pulled apart along z: chassis down, steering module up, then posts, the power-bank tray and the
     breadboard tray further up, so the vertical pin joints between them can be seen."""
     def body_group(k):
         if k == "chassis":
             return "chassis"
-        return "posts" if k.startswith("post") else "battery" if k.startswith("battery") else "top"
+        return "posts" if k.startswith("post") else "power" if k.startswith("power") else "top"
 
     groups = [(drive_parts(), lambda k: "drive"), (steering_parts(), lambda k: "steering"),
               (bracket_parts(), lambda k: "steering"), (body_parts(), body_group)]

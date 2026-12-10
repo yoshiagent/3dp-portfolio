@@ -4,15 +4,15 @@
 2. steering sweep (5 crank angles): the moving steering parts against everything else
 3. differential: carrier + ring turned in steps, against the chassis (ring and carrier openings) and the parts
    beside it; ring/pinion mesh; pinion, 3L axle and coupler (4x the carrier) against the fixed parts
-4. pin holes: steering frame plate -> chassis risers, motor frame -> chassis, posts -> chassis and battery tray,
-   battery tray <-> breadboard frame (back to back), servo side brackets -> holder (sideways) and -> arms (down)
+4. pin holes: steering frame plate -> chassis risers, motor frame -> chassis, posts -> chassis and power-bank tray,
+   power-bank tray <-> breadboard frame (back to back), servo side brackets -> holder (sideways) and -> arms (down)
    each line up with an open hole in the part they pin to
    (probe points along the shared axis)
 5. ground clearance and wheel contact
 6. assembly order on the chassis: motor (frame, motor, coupler) down; 3L axle in from behind through the pinion
    tower; pinion on from behind; differential down (turned into mesh: the ring/pinion pair is left out);
    rear axles in from outside; (off the car: servo brackets 8 mm in onto the holder's pins, before the frame,
-   knuckles and tie rods) steering module with its brackets down; posts down; breadboard + battery tray pair down
+   knuckles and tie rods) steering module with its brackets down; posts down; breadboard + power-bank tray pair down
 """
 import itertools
 import math
@@ -152,15 +152,15 @@ probe("motor frame lower side <- chassis", parts["motor frame"], ch,
 mx = [(x, y) for x in range(-32, 33, 8) for y in (-56.0, -48.0, -40.0)]  # every hole of the frame's lower side
 probe("  (all 27 frame side holes over chassis holes)", parts["motor frame"], ch,
       [(x, y, c.Z1) for x, y in mx], (0, 0, 1), 6.0, 6.0)
-tray = parts["battery tray"]
+tray = parts["power tray"]
 for s, side in ((1, "right"), (-1, "left")):
     for r, where in enumerate(("front", "rear")):
         k = f"post {where} {side}"
-        pts = [(s * 48.0, c.POSTS_Y[r] + dy) for dy in (-4.0, 4.0)]
+        pts = [(s * x, c.POSTS_Y[r]) for x in c.POST_PIN_X]
         probe(f"{k} <- chassis", parts[k], ch, [(x, y, c.Z1) for x, y in pts], (0, 0, 1), 6.0, 6.0)
-        probe(f"{k} -> battery tray", tray, parts[k], [(x, y, c.POST_TOP + 0.3) for x, y in pts], (0, 0, 1), 6.0, 6.0)
-# back to back: the battery tray's bottom (up) into the breadboard tray's bottom
-probe("battery tray <-> breadboard frame (back to back)", parts["breadboard frame"], tray,
+        probe(f"{k} -> power tray", tray, parts[k], [(x, y, c.POST_TOP + 0.3) for x, y in pts], (0, 0, 1), 6.0, 6.0)
+# back to back: the power-bank tray's bottom (up) into the breadboard tray's bottom
+probe("power tray <-> breadboard frame (back to back)", parts["breadboard frame"], tray,
       [(x, y, c.TOP_Z0 - 0.1) for x, y in c.STACK_PINS], (0, 0, 1), 6.0, 6.0)
 
 # servo side brackets: sideways into the holder (right: base back face; left: through the cover into the base),
@@ -195,7 +195,7 @@ diff_group = [dr[k] for k in ("carrier", "ring gear", "cross pin", "spider top",
                               "side gear right", "inner sleeve left", "inner sleeve right")]
 steer = list(steering_parts().values())
 posts = [v for k, v in body_all.items() if k.startswith("post")]
-stack = [v for k, v in body_all.items() if k.startswith("battery") or k == "breadboard frame"]
+stack = [v for k, v in body_all.items() if k.startswith("power") or k == "breadboard frame"]
 
 
 def lift_clear(name, moving, fixed_parts, d=(0, 0, 1), dist=60.0):
@@ -232,6 +232,6 @@ for s, side in ((1, "right"), (-1, "left")):
     lift_clear(f"  ... then the steering frame on (bracket in place)", [sp["frame"]], holder + [br], (0, 1, 0), 20.0)
 lift_clear("steering module with its brackets down onto nose and arms", steer + brackets, chassis_only + drive_all)
 lift_clear("posts down onto the chassis", posts, chassis_only + drive_all + steer + brackets)
-lift_clear("breadboard + battery trays (pinned) onto the posts", stack,
+lift_clear("breadboard + power-bank trays (pinned) onto the posts", stack,
            chassis_only + drive_all + steer + brackets + posts)
 print("ALL PASS" if ok else "FAILED")

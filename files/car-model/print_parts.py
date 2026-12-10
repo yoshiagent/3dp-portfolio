@@ -11,8 +11,8 @@ car_parts.py keeps their shapes as stand-ins.
 After rebuilding, close the mesher's T-junctions:
     python ../../web/tools/fix_tjunctions.py ../3MF/car_chassis.3mf ../STL/car_chassis.stl
 Everything else is an existing print: the steering parts (../../mg90s_steering), the differential parts
-(../../electric_differential), the 9L motor frame, the coupler, the breadboard frame and the 18650 tray
-(../../tt_motor_adapter).
+(../../electric_differential), the 9L motor frame, the coupler and the breadboard frame
+(../../tt_motor_adapter), the power-bank tray (../../powerbank-18650x2-technic).
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def small_parts() -> list[tuple[str, bd.Part]]:
     """The four posts (all the same), each on its side so the layers run along its length; the two servo side
     brackets (the same part), inner face down."""
     pose = d.print_pose
-    posts = [(k, pose(c.deck_post(c.POSTS_Y[r], s), x_dir=(0, 1, 0), z_dir=X))
+    posts = [(k, pose(c.deck_post(c.POSTS_Y[r], s), x_dir=Z, z_dir=(0, 1, 0)))
              for k, s, r in (("post_front_right", 1, 0), ("post_rear_right", 1, 1), ("post_front_left", -1, 0),
                              ("post_rear_left", -1, 1))]
     return posts + [(f"servo_bracket_{i}", pose(c.servo_bracket(1), x_dir=(0, 1, 0), z_dir=X)) for i in (1, 2)]

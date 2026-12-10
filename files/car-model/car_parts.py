@@ -1,5 +1,5 @@
 """Car model: the motor-driven differential at the rear, the MG90S steering at the front, and on top the breadboard
-tray pinned back to back to the two-cell 18650 tray. This file holds the new printed parts and the placements of the
+tray pinned back to back to the two-power-bank tray. This file holds the new printed parts and the placements of the
 reused ones.
 
 Vehicle frame (same as ../../mg90s_steering): x right, y forward, z up from the ground, steering servo shaft on
@@ -19,8 +19,9 @@ Layout (2026-11-25 redesign, "simple and easy to assemble"):
   The rear axles are then LEGO 8L (left) and 12L (right); the wheels stay where they were.
 * the steering module unchanged, pinned down into the arms and the nose; since 2026-11-26 two identical side
   brackets (servo_bracket) also pin the servo holder's sides to the arms.
-* upper level unchanged: the breadboard tray (13 x 9 x 2) on top, pocket up, the two-cell 18650 tray turned over
-  under it, bottoms pinned together, on four identical posts standing on the chassis.
+* upper level: the breadboard tray (13 x 9 x 2) on top, pocket up, the two-power-bank tray (13 x 9 x 3,
+  ../powerbank-18650x2-technic, since 2026-12-10; before that the two-cell 18650 tray) turned over under it,
+  bottoms pinned together, on four identical posts standing on the chassis.
 * nothing on the rear axle line is printed: LEGO motorcycle tyres on their rims, cross axles, half bushes (the
   collars, inside the outer towers and outside the hubs) and bushes (the spacers). Their shapes here are
   stand-ins for the assembly and checks.
@@ -95,23 +96,29 @@ RING_SLOT = (DIFF_X - 17.0, DIFF_X - 4.0, REAR_Y - 29.0, REAR_Y + 29.0)
 CARRIER_SLOT = (DIFF_X - 15.0, DIFF_X + 15.0, REAR_Y - 12.5, REAR_Y + 12.5)
 EMBED = 1.0  # towers and ribs start this far inside the plate: a thin overlap left sliver faces in the mesh
 
-# --- upper level: breadboard tray (13 x 9 x 2, 15.8) on top, pocket up; the two-cell 18650 tray of
-# ../tt_motor_adapter (battery18650x2_technic, 13 x 9 x 3, 23.6, pocket 76 x 42.6 on a 7.8 floor) turned over under
-# it, bottoms 0.2 apart and pinned together, centre y -48, clear of the ring gear (top 74.1 at y <= -86.7). The
-# holder sticks 2.2 out of the turned-over tray, down over the motor frame (top 60.5), and the cells 2.5 more.
+# --- upper level (2026-12-10): breadboard tray (13 x 9 x 2, 15.8) on top, pocket up; the two-power-bank tray of
+# ../powerbank-18650x2-technic (13 x 9 x 3, 23.6, pocket 98.1 x 52.1 on a 7.8 floor, USB slots at +x) turned over
+# under it, bottoms 0.2 apart and pinned together, centre y -48, clear of the ring gear (top 74.1 at y <= -86.7).
+# The banks stick 6.7 out of the turned-over tray over the whole pocket, so the stack is 4.0 higher than with the
+# two-cell battery tray (whose holder touched the motor frame in the real car): banks 3.2 over the motor frame
+# (top 60.5). The posts (powerbank_post.py there) are turned 90 deg, under the tray's long walls.
+sys.path.insert(0, str(ROOT / "powerbank-18650x2-technic"))
+import powerbank_post as PB_POST  # noqa: E402
+import powerbank_tray as PB_TRAY  # noqa: E402
+
 STACK_YC = -48.0
-TRAY_FACE = 66.4  # underside of the pair (the battery tray's open face)
-TRAY_H, TRAY_FLOOR = 23.6, 7.8
-TRAY_C = (0.0, STACK_YC, TRAY_FACE + TRAY_H / 2)  # 78.2
-TOP_Z0 = TRAY_FACE + TRAY_H + 0.2  # 90.2: breadboard frame bottom
+TRAY_FACE = PB_POST.TRAY_FACE  # 70.4: underside of the pair (the power-bank tray's open face)
+TRAY_H, TRAY_FLOOR = PB_TRAY.FRAME_H, PB_TRAY.FLOOR_T
+TRAY_C = (0.0, STACK_YC, TRAY_FACE + TRAY_H / 2)  # 82.2
+TOP_Z0 = TRAY_FACE + TRAY_H + 0.2  # 94.2: breadboard frame bottom
 BREADBOARD_C = (0.0, STACK_YC, TOP_Z0 + 7.9)  # frame 15.8 high, origin at its centre
-HD2_L, HD2_W, HD_H = 76.0, 42.6, 18.0  # two-cell holder and its height
-STACK_PINS = [(x, STACK_YC + y) for x in (-40.0, 40.0) for y in (-32.0, 32.0)] + [
-    (-48.0, STACK_YC), (48.0, STACK_YC), (0.0, STACK_YC - 32.0), (0.0, STACK_YC + 32.0)]
-# four identical posts at x = +-48 under the battery tray's ring holes (two each, y +-4 about the post)
-POSTS_Y = (STACK_YC + 28.0, STACK_YC - 28.0)  # -20 (front), -76 (rear)
-POST_X = (44.3, 51.7)  # |x|
-POST_TOP = TRAY_FACE - 0.6  # 65.8
+# back to back (tray turned over about x: tray y -> -y, the pattern is symmetric)
+STACK_PINS = [(x, STACK_YC + y) for x, y in PB_TRAY.BACK_HOLES]
+# four identical posts under the tray's long walls (y = centre +-32), two pins each at |x| = 40 and 48
+POSTS_Y = (STACK_YC + PB_POST.POST_DY, STACK_YC - PB_POST.POST_DY)  # -16 (front), -80 (rear)
+POST_PIN_X = (40.0, 48.0)  # |x|
+POST_TOP = PB_POST.POST_TOP  # 69.8
+assert abs(PB_POST.CHASSIS_TOP - (AXLE_Z - FRAME_HALF_W)) < 1e-9
 
 # --- servo side brackets: the MG90S holder pinned sideways to the arms (both sides, one part printed twice) ---
 # Holder (../../tt_motor_adapter/build_mg90s_side.py, turned 90 deg in the car): base back face at x = +19.7 with
@@ -278,11 +285,9 @@ def chassis() -> bd.Part:
 
 
 def deck_post(yc: float, s: int = 1) -> bd.Part:
-    """Post under the battery tray's edge (s = 1 right, -1 left), from the plate top up to 0.6 under the tray."""
-    x0, x1 = sorted((s * POST_X[0], s * POST_X[1]))
-    body = box(x0, x1, yc - 7.7, yc + 7.7, Z1, POST_TOP)
-    tools = [vhole(s * 48.0, yc + dy, Z1, POST_TOP) for dy in (-4.0, 4.0)]
-    return body - bd.Compound(tools)
+    """Post under the power-bank tray's long wall (s = 1 right, -1 left): 15.4 x 7.4 (x 36.3 .. 51.7), pins at
+    |x| 40 and 48, from the plate top up to 0.6 under the tray (../powerbank-18650x2-technic/powerbank_post.py)."""
+    return bd.Pos(s * PB_POST.POST_CX, yc, Z1) * PB_POST.post_body()
 
 
 def servo_bracket(s: int = 1) -> bd.Part:
@@ -302,31 +307,20 @@ def servo_bracket(s: int = 1) -> bd.Part:
     return body - bd.Compound(tools)
 
 
-# --- upper level: breadboard tray + two-cell 18650 tray back to back ---
+# --- upper level: breadboard tray + two-power-bank tray back to back ---
 
-def battery_tray_location() -> bd.Location:
-    """Battery tray coordinates -> vehicle: turned over (about x), open face down at TRAY_FACE."""
+def power_tray_location() -> bd.Location:
+    """Power-bank tray coordinates -> vehicle: turned over (about x), open face down at TRAY_FACE."""
     return bd.Pos(*TRAY_C) * bd.Rot(180, 0, 0)
 
 
-def battery_tray() -> bd.Part:
-    return battery_tray_location() * e._read("battery18650x2_technic")
+def power_tray() -> bd.Part:
+    return power_tray_location() * PB_TRAY.tray_body()
 
 
-def battery_holder() -> bd.Part:
-    """Stand-in for a bought two-cell 18650 holder (not printed), in the turned-over tray, opening down."""
-    z0 = -TRAY_H / 2 + TRAY_FLOOR
-    shell = box(-HD2_L / 2, HD2_L / 2, -HD2_W / 2, HD2_W / 2, z0, z0 + HD_H)
-    for y in (-HD2_W / 4, HD2_W / 4):
-        shell -= box(-34.0, 34.0, y - 9.3, y + 9.3, z0 + 2.0, z0 + HD_H + 1)
-    return battery_tray_location() * shell
-
-
-def battery_cells() -> list[bd.Part]:
-    """The two 18650 cells (18.5 x 65), side by side in the holder."""
-    z0 = -TRAY_H / 2 + TRAY_FLOOR + 2.0 + 9.25
-    return [battery_tray_location() * (bd.Pos(0, y, z0) * bd.Rot(0, 90, 0) * bd.Cylinder(9.25, 65.0))
-            for y in (-HD2_W / 4, HD2_W / 4)]
+def power_banks() -> list[bd.Part]:
+    """Stand-ins for the two single-18650 power banks (98 x 26 x 22.5, not printed), in the turned-over tray."""
+    return [power_tray_location() * PB_TRAY.bank(y) for y in (PB_TRAY.BANK_Y, -PB_TRAY.BANK_Y)]
 
 
 # --- rear axle line ---

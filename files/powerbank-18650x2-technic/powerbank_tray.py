@@ -6,6 +6,8 @@ over under the breadboard tray, back to back, on four posts. Pocket 0.5 shorter 
 no Technic holes in the end wall opposite the USB slots, and only the pin holes the car uses:
   back face   (to the breadboard tray)  (+-40, +-32), (0, +-32) through the long walls and (+-40, 0) in the floor
   open face   (to the posts)            (+-40, +-32), (+-48, +-32) through the long walls
+  long sides  (to add Technic parts)    x = +-8 .. +-32 (the columns without a vertical hole, so no holes cross),
+                                        z = 0, +-8: 48 blind holes 7.9 deep, the pocket wall left whole
 The posts are new (powerbank_post.py): turned 90 deg under the long walls, since the banks stick 6.7 out of the
 open face where the old posts stood.
 
@@ -47,6 +49,11 @@ USB_SLOT_W = 18.0
 WALL_Y = 32.0
 THROUGH_X = (-48.0, -40.0, 0.0, 40.0, 48.0)   # vertical through holes in both long walls (y = +-32)
 FLOOR_HOLES = ((-40.0, 0.0), (40.0, 0.0))     # floor, from the back face
+# side holes in both long walls, for adding Technic parts (2026-12-10): every grid column that has no vertical
+# hole (so no two holes cross), three rows; blind, one pin half deep, so the pocket wall stays whole
+SIDE_X = tuple(x for x in (-32.0, -24.0, -16.0, -8.0, 8.0, 16.0, 24.0, 32.0) if x not in THROUGH_X)
+SIDE_Z = (-8.0, 0.0, 8.0)
+SIDE_DEPTH = 7.9                              # from the outer face (y = +-35.7) to y = +-27.8; pocket at +-26.05
 POST_HOLES = [(x, s * WALL_Y) for x in (-48.0, -40.0, 40.0, 48.0) for s in (1, -1)]
 BACK_HOLES = [(x, s * WALL_Y) for x in (-40.0, 0.0, 40.0) for s in (1, -1)] + list(FLOOR_HOLES)
 
@@ -64,6 +71,13 @@ def _vertical_hole(x, y, z_bot, z_top, cb_bottom=True, cb_top=True):
     return cut
 
 
+def _side_hole(x, s, z):
+    """Blind pin hole into the long wall at y = s * FRAME_W / 2, counterbored at the face."""
+    a = (bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)
+    loc = bd.Pos(x, s * (FRAME_W / 2 + 1), z) * bd.Rot(90 * s, 0, 0)   # local +z points to -s*y (into the wall)
+    return loc * (bd.Cylinder(PIN_D / 2, SIDE_DEPTH + 1, align=a) + bd.Cylinder(CB_D / 2, CB_DEPTH + 1, align=a))
+
+
 def tray_body() -> bd.Part:
     body = bd.Box(FRAME_L, FRAME_W, FRAME_H)
     body = bd.fillet(body.edges().filter_by(bd.Axis.Z), CORNER_R)
@@ -77,6 +91,7 @@ def tray_body() -> bd.Part:
             FRAME_L, USB_SLOT_W, FRAME_H, align=(bd.Align.MIN, bd.Align.CENTER, bd.Align.MIN))
     cuts = [_vertical_hole(x, s * WALL_Y, Z0, ZT) for x in THROUGH_X for s in (1, -1)]
     cuts += [_vertical_hole(x, y, Z0, POCKET_Z, cb_top=False) for x, y in FLOOR_HOLES]
+    cuts += [_side_hole(x, s, z) for x in SIDE_X for z in SIDE_Z for s in (1, -1)]
     body -= bd.Compound(cuts)
     body.label = "powerbank_tray"
     body.color = "#3b82f6"

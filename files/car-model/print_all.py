@@ -6,7 +6,7 @@ settings are copied so the file opens with that printer):
   2 drive train  ring 44T, pinion 11T, carrier, cross pin, side gears x2, spider gears x2, inner sleeves x2,
                  posts x4, TT -> LEGO coupler
   3 steering     steering frame, knuckles, tie rods x2, crank, servo holder base and cover, servo side brackets x2
-  4 motor+power  TT motor frame (SideTop 9L), breadboard frame, two-cell 18650 tray
+  4 motor+power  TT motor frame (SideTop 9L), breadboard frame, two-power-bank tray (open face up)
 Not printed (LEGO / standard parts): Technic pins, cross axles (3L, 8L, 12L, front axles with stop), half bushes
 x4 and bushes x2 on the rear axles, LEGO wheels front (tyre 55976 56 x 26 on rim 56145) and rear (motorcycle
 tyre 2902 81.6 x 15 on rim 2903), M2 screws.
@@ -112,8 +112,8 @@ def plate_parts() -> list[tuple[str, list[tuple[str, np.ndarray, np.ndarray]]]]:
          + [b3d(k, small[k]) for k in ("servo_bracket_1", "servo_bracket_2")]),
         ("4 馬達與電路 motor + power",
          [stl_part(name, stem) for name, stem in (
-             ("tt_motor_frame_SideTop_9L", "tt_motor_technic_SideTop_9L"), ("breadboard_frame", "breadboard_technic"),
-             ("battery_tray_2x18650", "battery18650x2_technic"))]),
+             ("tt_motor_frame_SideTop_9L", "tt_motor_technic_SideTop_9L"), ("breadboard_frame", "breadboard_technic"))]
+         + [b3d("powerbank_tray_2x18650", c.PB_TRAY.tray_body())]),
     ]
     return plates
 

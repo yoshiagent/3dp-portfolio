@@ -1,8 +1,8 @@
 """Checks for the rev 2 tray and its posts, alone and in the car (../car_model), with cadgen python:
     python check_tray.py
-1. tray probes: pocket and slot edges, floor, end walls with no holes, the 12 pin holes open along their axes
-2. the car with the battery tray, its holder, cells and the old posts swapped for this tray (turned over), two
-   banks and the four new posts, the breadboard tray raised by RAISE: no part overlaps another, clearances to the
+1. tray probes: pocket and slot edges, floor, end walls with no holes, the 12 pin holes and the 48 blind side holes open along their axes
+2. the car (../car_model, which uses this tray since 2026-12-10) with the tray, two
+   banks and the four posts placed from this folder: no part overlaps another, clearances to the
    motor frame, and every pin column open through the parts it joins."""
 from __future__ import annotations
 
@@ -49,8 +49,19 @@ for x, y in T.FLOOR_HOLES:
     check(f"floor hole ({x:+.0f}, {y:+.0f}) open", all(not solid(tray, x, y, z) for z in (-11.5, -8, -4.5)))
 n_holes = len(T.THROUGH_X) * 2 + len(T.FLOOR_HOLES)
 check(f"12 pin holes in all ({n_holes})", n_holes == 12)
-check("no side holes: long walls solid between the pin holes",
-      all(solid(tray, x, s * y, z) for x in (-24, -8, 8, 24) for y in (28, 32, 35) for z in (-8, 0, 8) for s in (1, -1)))
+n_side = 0
+for x in T.SIDE_X:
+    for z in T.SIDE_Z:
+        for s in (1, -1):
+            n_side += 1
+            if not (all(not solid(tray, x, s * y, z) for y in (35.5, 33, 30, 28.0))
+                    and solid(tray, x, s * 27.5, z) and solid(tray, x, s * 26.3, z)):
+                check(f"side hole ({x:+.0f}, {s * 35.7:+.1f}, {z:+.0f}) open 7.9 deep, blind", False)
+check(f"{n_side} side holes open 7.9 deep and blind (pocket wall whole)", n_side == 48 and not fails)
+check("side holes clear of the vertical holes (no column shared)", not set(T.SIDE_X) & set(T.THROUGH_X))
+check("long walls solid between the side holes",
+      all(solid(tray, x, s * y, z) for x in (-28, -4, 4, 28) for y in (28, 32, 35) for z in (-8, 0, 8) for s in (1, -1)))
+check("long walls solid between the rows", all(solid(tray, x, s * 33, z) for x in T.SIDE_X for z in (-4, 4) for s in (1, -1)))
 for y in (T.BANK_Y, -T.BANK_Y):
     d = tray.distance_to(T.bank(y))
     check(f"bank at y {y:+.0f} sits in the pocket (gap {d:.3f})", d < 0.01 and (tray & T.bank(y)).volume < 1e-3)
@@ -59,9 +70,10 @@ for y in (T.BANK_Y, -T.BANK_Y):
 import car_assembly as A  # noqa: E402
 import car_parts as c  # noqa: E402
 
-parts = {k: v for k, v in A.posed_parts().items()
-         if not (k.startswith("battery") or k.startswith("post"))}
-parts["breadboard frame"] = bd.Pos(0, 0, P.RAISE) * parts["breadboard frame"]
+# the car model already carries this tray, its banks and posts (car_parts, 2026-12-10) and the raised breadboard
+# tray: take them out and place them here from this folder's scripts
+parts = {k: v for k, v in A.posed_parts().items() if not (k.startswith("power") or k.startswith("post"))}
+assert abs(parts["breadboard frame"].bounding_box().min.Z - (P.TRAY_FACE + T.FRAME_H + 0.2)) < 1e-6
 loc = bd.Pos(0, c.STACK_YC, P.TRAY_FACE + T.FRAME_H / 2) * bd.Rot(180, 0, 0)
 new = {"pb tray": loc * tray, "bank A": loc * T.bank(T.BANK_Y), "bank B": loc * T.bank(-T.BANK_Y)}
 post = P.post_body()
