@@ -1,6 +1,6 @@
 """Checks for the rev 2 tray and its posts, alone and in the car (../car_model), with cadgen python:
     python check_tray.py
-1. tray probes: pocket and slot edges, floor, end walls with no holes, the 14 pin holes and the 36 blind side holes open along their axes
+1. tray probes: pocket and slot edges, floor, end walls with no holes, the 14 pin holes, the 4 floor eject holes and the 36 blind side holes open along their axes
 2. the car (../car_model, which uses this tray since 2026-12-10) with the tray, two
    banks and the four posts placed from this folder: no part overlaps another, clearances to the
    motor frame, and every pin column open through the parts it joins.
@@ -51,6 +51,12 @@ for x, y in T.FLOOR_HOLES:
     check(f"floor hole ({x:+.0f}, {y:+.0f}) open", all(not solid(tray, x, y, z) for z in (-11.5, -8, -4.5)))
 n_holes = len(T.THROUGH_X) * 2 + len(T.FLOOR_HOLES)
 check(f"14 pin holes in all ({n_holes})", n_holes == 14)
+for x, y in T.EJECT_HOLES:
+    check(f"eject hole ({x:+.0f}, {y:+.0f}) open through the floor, under bank {'A' if y > 0 else 'B'}",
+          all(not solid(tray, x, y, z) for z in (T.Z0 + 0.3, T.Z0 + 3, T.POCKET_Z - 0.3))
+          and abs(y - (T.BANK_Y if y > 0 else -T.BANK_Y)) + T.PIN_D / 2 < T.BANK_W / 2 - 1
+          and abs(x) + T.PIN_D / 2 < T.BANK_L / 2 - 1)
+check("floor solid between the eject holes", all(solid(tray, x, y, T.Z0 + 3) for x in (-24, 0, 24) for y in (-16, 16)))
 n_side = 0
 for x in T.SIDE_X:
     for z in T.SIDE_Z:

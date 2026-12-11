@@ -26,6 +26,8 @@ Port end: one slot per bank, 18 wide, through the end wall from the pocket floor
 bank, so the plugs reach the ports either way up and a cable drops in. The end-wall posts left between and
 beside the slots stop the banks sliding out.
 Pin holes Dia 4.94, counterbore 6.2 x 0.8 at each face they open on.
+Eject holes (2026-12-11): four Technic holes through the pocket floor at (+-32, +-16), two under each bank, to push
+the banks out from the back; counterbored on the back face only, so the banks still sit on a flat floor.
 
 Run with cadgen python from this folder:  python powerbank_tray.py   (STEP; print mesh: print_plate.py)
 """
@@ -54,6 +56,9 @@ USB_SLOT_W = 18.0
 WALL_Y = 32.0
 THROUGH_X = (-48.0, -40.0, -24.0, 0.0, 24.0, 40.0, 48.0)   # vertical through holes in both long walls (y = +-32)
 FLOOR_HOLES = ()                              # rev 3: none (the 5.8 floor is too thin for a pin half)
+# eject holes (user, 2026-12-11): Technic holes through the pocket floor, two under each bank near its ends, to
+# push the banks out from the back with a finger, a pin or an axle (the tray comes off the breadboard tray first)
+EJECT_HOLES = [(x, s * 16.0) for x in (-32.0, 32.0) for s in (1, -1)]
 # side holes in both long walls, for adding Technic parts (2026-12-10): every grid column that has no vertical
 # hole (so no two holes cross), three rows; blind, one pin half deep, so the pocket wall stays whole
 SIDE_X = tuple(x for x in (-32.0, -24.0, -16.0, -8.0, 8.0, 16.0, 24.0, 32.0) if x not in THROUGH_X)
@@ -99,6 +104,7 @@ def tray_body() -> bd.Part:
             FRAME_L, USB_SLOT_W, FRAME_H, align=(bd.Align.MIN, bd.Align.CENTER, bd.Align.MIN))
     cuts = [_vertical_hole(x, s * WALL_Y, Z0, ZT) for x in THROUGH_X for s in (1, -1)]
     cuts += [_vertical_hole(x, y, Z0, POCKET_Z, cb_top=False) for x, y in FLOOR_HOLES]
+    cuts += [_vertical_hole(x, y, Z0, POCKET_Z, cb_top=False) for x, y in EJECT_HOLES]
     cuts += [_side_hole(x, s, z) for x in SIDE_X for z in SIDE_Z for s in (1, -1)]
     body -= bd.Compound(cuts)
     body.label = "powerbank_tray"
