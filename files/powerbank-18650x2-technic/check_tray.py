@@ -1,9 +1,11 @@
 """Checks for the rev 2 tray and its posts, alone and in the car (../car_model), with cadgen python:
     python check_tray.py
-1. tray probes: pocket and slot edges, floor, end walls with no holes, the 12 pin holes and the 48 blind side holes open along their axes
+1. tray probes: pocket and slot edges, floor, end walls with no holes, the 14 pin holes and the 36 blind side holes open along their axes
 2. the car (../car_model, which uses this tray since 2026-12-10) with the tray, two
    banks and the four posts placed from this folder: no part overlaps another, clearances to the
-   motor frame, and every pin column open through the parts it joins."""
+   motor frame, and every pin column open through the parts it joins.
+3. ../../MechanicalAI/autonomous/simple-car-diff (its STEP zip): the tray and banks on its six posts overlap
+   nothing, the banks clear the motor mount beam, and every post pin hole is under a tray hole."""
 from __future__ import annotations
 
 import sys
@@ -37,10 +39,10 @@ hl, hw = T.POCKET_L / 2, T.POCKET_W / 2
 check("pocket x edge 49.05", not solid(tray, hl - 0.1, -20, 0) and solid(tray, hl + 0.1, -24, 0)
       and not solid(tray, -hl + 0.1, 0, 0) and solid(tray, -hl - 0.1, 0, 0))
 check("pocket y edge 26.0", not solid(tray, 4, hw - 0.1, 4) and solid(tray, 4, hw + 0.1, 4))
-check("floor top at z -4.0", solid(tray, 4, 4, -4.1) and not solid(tray, 4, 4, -3.9))
+check(f"floor top at z {T.POCKET_Z:.1f} (floor {T.FLOOR_T})", solid(tray, 4, 4, T.POCKET_Z - 0.1) and not solid(tray, 4, 4, T.POCKET_Z + 0.1))
 check("end walls 2.65 thick", solid(tray, -51.6, 0, 0) and solid(tray, -49.1, 0, 0) and not solid(tray, -51.8, 0, 0))
 check("closed end wall has no holes", all(solid(tray, -50.4, y, z) for y in range(-24, 25, 4) for z in (-8, 0, 8)))
-check("USB slots open through the +x wall", all(not solid(tray, x, s * 13, -3.5) for x in (49.5, 50.5, 51.6) for s in (1, -1)))
+check("USB slots open through the +x wall", all(not solid(tray, x, s * 13, -3.5) for x in (49.5, 50.5, 51.6) for s in (1, -1) for z in (T.POCKET_Z + 0.3, 0, 11)))
 check("posts between and beside the slots", solid(tray, 50.4, 0, 0) and solid(tray, 50.4, 24, 0) and solid(tray, 50.4, -24, 0))
 for x in T.THROUGH_X:
     for s in (1, -1):
@@ -48,7 +50,7 @@ for x in T.THROUGH_X:
 for x, y in T.FLOOR_HOLES:
     check(f"floor hole ({x:+.0f}, {y:+.0f}) open", all(not solid(tray, x, y, z) for z in (-11.5, -8, -4.5)))
 n_holes = len(T.THROUGH_X) * 2 + len(T.FLOOR_HOLES)
-check(f"12 pin holes in all ({n_holes})", n_holes == 12)
+check(f"14 pin holes in all ({n_holes})", n_holes == 14)
 n_side = 0
 for x in T.SIDE_X:
     for z in T.SIDE_Z:
@@ -57,7 +59,7 @@ for x in T.SIDE_X:
             if not (all(not solid(tray, x, s * y, z) for y in (35.5, 33, 30, 28.0))
                     and solid(tray, x, s * 27.5, z) and solid(tray, x, s * 26.3, z)):
                 check(f"side hole ({x:+.0f}, {s * 35.7:+.1f}, {z:+.0f}) open 7.9 deep, blind", False)
-check(f"{n_side} side holes open 7.9 deep and blind (pocket wall whole)", n_side == 48 and not fails)
+check(f"{n_side} side holes open 7.9 deep and blind (pocket wall whole)", n_side == 36 and not fails)
 check("side holes clear of the vertical holes (no column shared)", not set(T.SIDE_X) & set(T.THROUGH_X))
 check("long walls solid between the side holes",
       all(solid(tray, x, s * y, z) for x in (-28, -4, 4, 28) for y in (28, 32, 35) for z in (-8, 0, 8) for s in (1, -1)))
@@ -129,4 +131,55 @@ for x, ty in T.BACK_HOLES:
 gap = bb_bottom - (face + T.FRAME_H)
 check(f"tray back face to breadboard bottom {gap:.2f} (0.2 as before)", abs(gap - 0.2) < 1e-6)
 
+
+# ---- 3. on ../../MechanicalAI/autonomous/simple-car-diff (rev 3): its six posts, open face at 52.6 ----
+import tempfile  # noqa: E402
+import zipfile  # noqa: E402
+
+from cadgen import read_step  # noqa: E402
+
+DIFF_ZIP = HERE.parent.parent / "MechanicalAI" / "autonomous" / "simple-car-diff" / "files" / "simple_car_diff_step.zip"
+DIFF_FACE, DIFF_YC, DIFF_POST_TOP = 52.6, -64.0, 52.4   # diff_parts.TRAY_FACE_D, simple_parts.STACK_YC, post tops
+with tempfile.TemporaryDirectory() as td:
+    with zipfile.ZipFile(DIFF_ZIP) as z:
+        z.extract("car_diff.step", td)
+    car = read_step(str(Path(td) / "car_diff.step"))
+
+
+def leaves(n, out):
+    ch = list(getattr(n, "children", []) or [])
+    for k in ch:
+        leaves(k, out)
+    if not ch:
+        out.append(n)
+    return out
+
+
+STACK = ("battery18650x2_technic", "18650_cell", "18650x2_holder", "pin")   # replaced / pins checked below
+others = [q for q in leaves(car, []) if (q.label or "") not in STACK]
+dchassis = [q for q in others if q.label == "chassis_diff"][0]
+dloc = bd.Pos(0, DIFF_YC, DIFF_FACE + T.FRAME_H / 2) * bd.Rot(180, 0, 0)
+dnew = {"pb tray": dloc * tray, "bank A": dloc * T.bank(T.BANK_Y), "bank B": dloc * T.bank(-T.BANK_Y)}
+dhits, near = [], []
+for a, sa in dnew.items():
+    for q in others:
+        bq = q.bounding_box()
+        if bq.max.Z < DIFF_FACE - 12:
+            continue
+        v = (sa & q).volume
+        if v > 1e-3:
+            dhits.append((a, q.label, v))
+        if a != "pb tray":
+            near.append((sa.distance_to(q), f"{a} -> {q.label}"))
+check("simple-car-diff: tray and banks overlap nothing" + "".join(f"\n     {a} x {b}: {v:.2f} mm3" for a, b, v in dhits),
+      not dhits)
+near.sort()
+print(f"     banks' lowest point z {min(dnew[b].bounding_box().min.Z for b in ('bank A', 'bank B')):.2f}; "
+      f"nearest: {near[0][1]} {near[0][0]:.2f} mm, {near[1][1]} {near[1][0]:.2f} mm")
+check("simple-car-diff: banks clear the motor mount beam by >= 0.5", near[0][0] >= 0.5)
+for x, cy in T.DIFF_CAR_POSTS:
+    y = DIFF_YC + cy
+    ok = (all(not solid(dnew["pb tray"], x, y, z) for z in (DIFF_FACE + 1, DIFF_FACE + 4, DIFF_FACE + 8))
+          and not solid(dchassis, x, y, DIFF_POST_TOP - 4) and solid(dchassis, x + 3.4, y, DIFF_POST_TOP - 4))
+    check(f"simple-car-diff post ({x:+.0f}, {cy:+.0f}): post pin hole under a tray hole", ok)
 print("ALL PASS" if not fails else f"{len(fails)} FAIL")

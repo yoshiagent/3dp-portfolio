@@ -4,19 +4,24 @@ Rev 2 (2026-12-10, user's request): the same 13 x 9 x 3 footprint as the two-cel
 (3dp-portfolio works/battery-18650x2-technic), so it takes that tray's place in the car (../car_model): turned
 over under the breadboard tray, back to back, on four posts. Pocket 0.5 shorter and 0.5 narrower than rev 1,
 no Technic holes in the end wall opposite the USB slots, and only the pin holes the car uses:
-  back face   (to the breadboard tray)  (+-40, +-32), (0, +-32) through the long walls and (+-40, 0) in the floor
+  back face   (to the breadboard tray)  (+-40, +-32), (0, +-32) through the long walls
   open face   (to the posts)            (+-40, +-32), (+-48, +-32) through the long walls
-  long sides  (to add Technic parts)    x = +-8 .. +-32 (the columns without a vertical hole, so no holes cross),
-                                        z = 0, +-8: 48 blind holes 7.9 deep, the pocket wall left whole
-The posts are new (powerbank_post.py): turned 90 deg under the long walls, since the banks stick 6.7 out of the
+  long sides  (to add Technic parts)    x = +-8, +-16, +-32 (the columns without a vertical hole, so no holes
+                                        cross), z = 0, +-8: 36 blind holes 7.9 deep, the pocket wall left whole
+The posts are new (powerbank_post.py): turned 90 deg under the long walls, since the banks stick out of the
 open face where the old posts stood.
+Rev 3 (2026-12-11, user's request "fit the post holes of MechanicalAI autonomous/simple-car-diff", option "change
+only this tray"): that car stands the tray on six posts at (+-48, +-32) and (+-24, +32) with its open face 0.6
+above the TT motor mount's top beam less the 4.7 the old cells stuck out. So: floor 7.8 -> 5.8 (the banks stick
+4.7 out of the open face, as the old cells), through holes added at x = +-24 (their side holes dropped), and the
+two floor holes (+-40, 0) dropped (a 5.8 floor cannot hold a pin half; 6 back pins to the breadboard tray).
 
 Power bank (one): 98 long x 26 wide x 22.5 high (user's measurement, 2026-12-09). Ports on one end face, both
 centred across its width: Micro-USB IN and USB-A OUT stacked.
 
 Frame: 13 x 9 x 3 Technic units (103.4 x 71.4 x 23.6). Origin at the centre, x along the banks, z up, open face
 at +z, the port end at +x. Pocket 98.1 x 52.0 (0.05 at each end, none across since 2026-12-11: a snug fit, the tray hangs upside down in
-the car), floor 7.8 (one pin half). End walls 2.65; long walls 9.65.
+the car), floor 5.8 (rev 3; 7.8 before). End walls 2.65; long walls 9.65.
 Port end: one slot per bank, 18 wide, through the end wall from the pocket floor to the open face, centred on the
 bank, so the plugs reach the ports either way up and a cable drops in. The end-wall posts left between and
 beside the slots stop the banks sliding out.
@@ -40,15 +45,15 @@ PIN_D, CB_D, CB_DEPTH = 4.94, 6.2, 0.8
 BANK_L, BANK_W, BANK_H = 98.0, 26.0, 22.5
 POCKET_L = 98.1
 POCKET_W = 52.0                     # 2026-12-11 (user): 0.1 narrower, the two 26 banks with no gap across
-FLOOR_T = 7.8
+FLOOR_T = 5.8                       # rev 3 (2026-12-11): 7.8 -> 5.8, banks stick 4.7 out (fits simple-car-diff)
 Z0, ZT = -FRAME_H / 2, FRAME_H / 2
-POCKET_Z = Z0 + FLOOR_T             # -4.0
+POCKET_Z = Z0 + FLOOR_T             # -6.0
 BANK_Y = BANK_W / 2                 # bank centres at y = +-13
 USB_SLOT_W = 18.0
 
 WALL_Y = 32.0
-THROUGH_X = (-48.0, -40.0, 0.0, 40.0, 48.0)   # vertical through holes in both long walls (y = +-32)
-FLOOR_HOLES = ((-40.0, 0.0), (40.0, 0.0))     # floor, from the back face
+THROUGH_X = (-48.0, -40.0, -24.0, 0.0, 24.0, 40.0, 48.0)   # vertical through holes in both long walls (y = +-32)
+FLOOR_HOLES = ()                              # rev 3: none (the 5.8 floor is too thin for a pin half)
 # side holes in both long walls, for adding Technic parts (2026-12-10): every grid column that has no vertical
 # hole (so no two holes cross), three rows; blind, one pin half deep, so the pocket wall stays whole
 SIDE_X = tuple(x for x in (-32.0, -24.0, -16.0, -8.0, 8.0, 16.0, 24.0, 32.0) if x not in THROUGH_X)
@@ -56,6 +61,9 @@ SIDE_Z = (-8.0, 0.0, 8.0)
 SIDE_DEPTH = 7.9                              # from the outer face (y = +-35.7) to y = +-27.8; pocket at +-26.0
 POST_HOLES = [(x, s * WALL_Y) for x in (-48.0, -40.0, 40.0, 48.0) for s in (1, -1)]
 BACK_HOLES = [(x, s * WALL_Y) for x in (-40.0, 0.0, 40.0) for s in (1, -1)] + list(FLOOR_HOLES)
+# the six post tops of ../../MechanicalAI/autonomous/simple-car-diff (diff_parts.POSTS: car x, car y about the
+# stack centre; the tray is turned over about x there, so tray y = -car y)
+DIFF_CAR_POSTS = [(s * 48.0, y) for s in (1, -1) for y in (-32.0, 32.0)] + [(s * 24.0, 32.0) for s in (1, -1)]
 
 
 def _cyl(r, z0, z1, x, y):
