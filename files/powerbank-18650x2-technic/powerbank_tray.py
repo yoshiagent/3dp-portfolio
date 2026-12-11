@@ -20,8 +20,8 @@ Power bank (one): 98 long x 26 wide x 22.5 high (user's measurement, 2026-12-09)
 centred across its width: Micro-USB IN and USB-A OUT stacked.
 
 Frame: 13 x 9 x 3 Technic units (103.4 x 71.4 x 23.6). Origin at the centre, x along the banks, z up, open face
-at +z, the port end at +x. Pocket 98.1 x 51.1 (0.05 at each end, none across; 2026-12-11 the user narrowed it 52.1 -> 52.0 -> 51.1, so the
-bank stand-ins are 25.55 wide, half the pocket: a snug fit, the tray hangs upside down in the car), floor 5.8 (rev 3; 7.8 before). End walls 2.65; long walls 9.65.
+at +z, the port end at +x. Pocket 98.1 x 50.7 (0.05 at each end, none across; 2026-12-11 the user narrowed it 52.1 -> 52.0 -> 51.1 -> 50.7, so
+the bank stand-ins are 25.35 wide, half the pocket: a snug fit, the tray hangs upside down in the car), floor 5.8 (rev 3; 7.8 before). End walls 2.65; long walls 9.65.
 Port end: one slot per bank, 18 wide, through the end wall from the pocket floor to the open face, centred on the
 bank, so the plugs reach the ports either way up and a cable drops in. The end-wall posts left between and
 beside the slots stop the banks sliding out.
@@ -45,12 +45,12 @@ CORNER_R = 3.7
 PIN_D, CB_D, CB_DEPTH = 4.94, 6.2, 0.8
 
 POCKET_L = 98.1
-POCKET_W = 51.1                     # 2026-12-11 (user): 52.1 -> 52.0 -> 51.1 (0.9 narrower again)
-BANK_L, BANK_W, BANK_H = 98.0, POCKET_W / 2, 22.5   # stand-in width follows the pocket (user, 2026-12-11): 25.55
+POCKET_W = 50.7                     # 2026-12-11 (user): 52.1 -> 52.0 -> 51.1 -> 50.7
+BANK_L, BANK_W, BANK_H = 98.0, POCKET_W / 2, 22.5   # stand-in width follows the pocket (user, 2026-12-11): 25.35
 FLOOR_T = 5.8                       # rev 3 (2026-12-11): 7.8 -> 5.8, banks stick 4.7 out (fits simple-car-diff)
 Z0, ZT = -FRAME_H / 2, FRAME_H / 2
 POCKET_Z = Z0 + FLOOR_T             # -6.0
-BANK_Y = BANK_W / 2                 # bank centres at y = +-12.775
+BANK_Y = BANK_W / 2                 # bank centres at y = +-12.675
 USB_SLOT_W = 18.0
 
 WALL_Y = 32.0
