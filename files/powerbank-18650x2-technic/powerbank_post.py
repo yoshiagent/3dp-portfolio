@@ -2,7 +2,7 @@
 
 In the car (../car_model) the power-bank tray takes the two-cell battery tray's place: turned over under the
 breadboard tray, open face down. The banks stick 6.7 out of that face over the whole pocket (|x| < 49.05,
-|y| < 26.05 about the tray centre), right where the old posts (car_parts.deck_post, x = +-48 along y) stood, so the
+|y| < 26.0 about the tray centre), right where the old posts (car_parts.deck_post, x = +-48 along y) stood, so the
 new posts are turned 90 deg and stand under the long walls:
   footprint   15.4 x 7.4 (x 36.3 .. 51.7 each side, y = tray centre +-32 +-3.7), two Technic units along x
   pin holes   x = +-40, +-48 (tray holes (+-40, +-32), (+-48, +-32)), through, counterbored both ends; the same

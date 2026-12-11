@@ -36,7 +36,7 @@ def solid(shape, x, y, z):
 hl, hw = T.POCKET_L / 2, T.POCKET_W / 2
 check("pocket x edge 49.05", not solid(tray, hl - 0.1, -20, 0) and solid(tray, hl + 0.1, -24, 0)
       and not solid(tray, -hl + 0.1, 0, 0) and solid(tray, -hl - 0.1, 0, 0))
-check("pocket y edge 26.05", not solid(tray, 4, hw - 0.1, 4) and solid(tray, 4, hw + 0.1, 4))
+check("pocket y edge 26.0", not solid(tray, 4, hw - 0.1, 4) and solid(tray, 4, hw + 0.1, 4))
 check("floor top at z -4.0", solid(tray, 4, 4, -4.1) and not solid(tray, 4, 4, -3.9))
 check("end walls 2.65 thick", solid(tray, -51.6, 0, 0) and solid(tray, -49.1, 0, 0) and not solid(tray, -51.8, 0, 0))
 check("closed end wall has no holes", all(solid(tray, -50.4, y, z) for y in range(-24, 25, 4) for z in (-8, 0, 8)))

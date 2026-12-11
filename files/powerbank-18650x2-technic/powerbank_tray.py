@@ -15,7 +15,7 @@ Power bank (one): 98 long x 26 wide x 22.5 high (user's measurement, 2026-12-09)
 centred across its width: Micro-USB IN and USB-A OUT stacked.
 
 Frame: 13 x 9 x 3 Technic units (103.4 x 71.4 x 23.6). Origin at the centre, x along the banks, z up, open face
-at +z, the port end at +x. Pocket 98.1 x 52.1 (0.05 round each bank: a snug fit, the tray hangs upside down in
+at +z, the port end at +x. Pocket 98.1 x 52.0 (0.05 at each end, none across since 2026-12-11: a snug fit, the tray hangs upside down in
 the car), floor 7.8 (one pin half). End walls 2.65; long walls 9.65.
 Port end: one slot per bank, 18 wide, through the end wall from the pocket floor to the open face, centred on the
 bank, so the plugs reach the ports either way up and a cable drops in. The end-wall posts left between and
@@ -39,7 +39,7 @@ PIN_D, CB_D, CB_DEPTH = 4.94, 6.2, 0.8
 
 BANK_L, BANK_W, BANK_H = 98.0, 26.0, 22.5
 POCKET_L = 98.1
-POCKET_W = 52.1
+POCKET_W = 52.0                     # 2026-12-11 (user): 0.1 narrower, the two 26 banks with no gap across
 FLOOR_T = 7.8
 Z0, ZT = -FRAME_H / 2, FRAME_H / 2
 POCKET_Z = Z0 + FLOOR_T             # -4.0
@@ -53,7 +53,7 @@ FLOOR_HOLES = ((-40.0, 0.0), (40.0, 0.0))     # floor, from the back face
 # hole (so no two holes cross), three rows; blind, one pin half deep, so the pocket wall stays whole
 SIDE_X = tuple(x for x in (-32.0, -24.0, -16.0, -8.0, 8.0, 16.0, 24.0, 32.0) if x not in THROUGH_X)
 SIDE_Z = (-8.0, 0.0, 8.0)
-SIDE_DEPTH = 7.9                              # from the outer face (y = +-35.7) to y = +-27.8; pocket at +-26.05
+SIDE_DEPTH = 7.9                              # from the outer face (y = +-35.7) to y = +-27.8; pocket at +-26.0
 POST_HOLES = [(x, s * WALL_Y) for x in (-48.0, -40.0, 40.0, 48.0) for s in (1, -1)]
 BACK_HOLES = [(x, s * WALL_Y) for x in (-40.0, 0.0, 40.0) for s in (1, -1)] + list(FLOOR_HOLES)
 

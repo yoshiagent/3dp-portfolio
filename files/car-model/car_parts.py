@@ -97,7 +97,7 @@ CARRIER_SLOT = (DIFF_X - 15.0, DIFF_X + 15.0, REAR_Y - 12.5, REAR_Y + 12.5)
 EMBED = 1.0  # towers and ribs start this far inside the plate: a thin overlap left sliver faces in the mesh
 
 # --- upper level (2026-12-10): breadboard tray (13 x 9 x 2, 15.8) on top, pocket up; the two-power-bank tray of
-# ../powerbank-18650x2-technic (13 x 9 x 3, 23.6, pocket 98.1 x 52.1 on a 7.8 floor, USB slots at +x) turned over
+# ../powerbank-18650x2-technic (13 x 9 x 3, 23.6, pocket 98.1 x 52.0 on a 7.8 floor, USB slots at +x) turned over
 # under it, bottoms 0.2 apart and pinned together, centre y -48, clear of the ring gear (top 74.1 at y <= -86.7).
 # The banks stick 6.7 out of the turned-over tray over the whole pocket, so the stack is 4.0 higher than with the
 # two-cell battery tray (whose holder touched the motor frame in the real car): banks 3.2 over the motor frame
