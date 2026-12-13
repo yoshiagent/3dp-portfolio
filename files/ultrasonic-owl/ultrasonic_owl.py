@@ -11,6 +11,7 @@ Owl details (user's choice: box case + owl details, engraved, front face flat so
   forehead    small engraved chevrons (feathers);  feet: 3 toe grooves each at the bottom edge
   wings       3 engraved feather scallops on each side face
 Rev 1-5 had a head hood (the box went up round the housing, wires out of a slot in a tall lid, 2 snap pairs).
+Rev 8 (user, 2026-12-14): the pocket 0.1 longer and 0.1 wider (CAV_GROW 0.05 -> 0.10), the lid with it.
 Rev 7 (user): the head 3 mm thick (grown to the back), the solder slot a blind pocket again.
 Rev 6 (user): the box is as tall as the box case again (board only, one snap pair, top-wall notch for the pins as
 the box case); only the front plate goes on up as a flat owl head, lower than the hood (Y_HEAD), covering the pins
@@ -64,7 +65,9 @@ Y_PLUG0 = C.BOARD_H / 2             # housing sits on the header plastic at the 
 Y_PLUG1 = Y_PLUG0 + DUPONT_L
 # rev 3 (user): the pocket 0.05 bigger all round (board edge to wall 0.5 -> 0.55); outside unchanged, the lid
 # grows with the pocket (same LID_FIT)
-CAV_GROW = 0.05
+# rev 8 (user, 2026-12-14): the pocket's length and width each 0.1 bigger again -> 0.10 a side (board edge to
+# wall 0.6); the lid grows with it, the outside stays
+CAV_GROW = 0.10
 IN_X, IN_Y = C.IN_X + CAV_GROW, C.IN_Y + CAV_GROW
 # rev 6 (user): box as tall as the box case; above it only the front plate (Z_FRONT_IN..Z_TOP) goes on up as the
 # owl's head, a little lower than the hood was (user: "lower"): over the pins and the housing's lower part
